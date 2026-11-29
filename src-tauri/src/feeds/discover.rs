@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::time::Duration;
 
 use reqwest::Url;
 use scraper::{Html, Selector};
@@ -9,6 +10,8 @@ use crate::error::{AppError, AppResult};
 use crate::models::FeedProvider;
 
 const COMMON_PATHS: [&str; 5] = ["/feed", "/rss", "/atom.xml", "/feed.xml", "/rss.xml"];
+/// Origin probes run in parallel; a dead host must not stall the fallback chain.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(4);
 
 #[derive(Debug)]
 pub struct Discovered {
@@ -31,6 +34,15 @@ pub async fn discover<H: HttpClient + ?Sized>(http: &H, input: &str) -> AppResul
             // path is still served from feeds.feedburner.com.
             if let Some(alias) = feedburner_alias(&start) {
                 if let Ok(discovered) = discover_direct(http, &alias).await {
+                    return Ok(discovered);
+                }
+            }
+
+            // `NoFeed` means the page was fetched and its own common paths were
+            // already probed. Any other failure (unreachable, timeout, HTTP
+            // error) skipped them, so probe the origin root in parallel.
+            if !matches!(error, AppError::NoFeed) {
+                if let Some(discovered) = probe_origin_paths(http, &start).await {
                     return Ok(discovered);
                 }
             }
@@ -67,6 +79,44 @@ async fn discover_direct<H: HttpClient + ?Sized>(http: &H, start: &Url) -> AppRe
     }
 
     Err(AppError::NoFeed)
+}
+
+async fn probe_origin_paths<H: HttpClient + ?Sized>(
+    http: &H,
+    start: &Url,
+) -> Option<Discovered> {
+    let candidates = common_path_candidates(start.as_str());
+    if candidates.len() < COMMON_PATHS.len() {
+        return None;
+    }
+
+    let (first, second, third, fourth, fifth) = tokio::join!(
+        try_candidate_probe(http, &candidates[0]),
+        try_candidate_probe(http, &candidates[1]),
+        try_candidate_probe(http, &candidates[2]),
+        try_candidate_probe(http, &candidates[3]),
+        try_candidate_probe(http, &candidates[4]),
+    );
+
+    [first, second, third, fourth, fifth]
+        .into_iter()
+        .flatten()
+        .next()
+}
+
+async fn try_candidate_probe<H: HttpClient + ?Sized>(
+    http: &H,
+    url: &str,
+) -> Option<Discovered> {
+    let response = tokio::time::timeout(PROBE_TIMEOUT, http.get(url))
+        .await
+        .ok()?
+        .ok()?;
+    if !(200..=299).contains(&response.status) {
+        return None;
+    }
+    let feed = parse_feed(response.body.as_bytes(), &response.final_url).ok()?;
+    Some(feed_from(response.final_url, feed))
 }
 
 async fn try_candidate<H: HttpClient + ?Sized>(http: &H, url: &str) -> Option<Discovered> {
@@ -230,6 +280,30 @@ mod tests {
         let discovered = discover(&client, "https://example.com/").await.unwrap();
 
         assert_eq!(discovered.feed_url, "https://example.com/feed");
+    }
+
+    #[tokio::test]
+    async fn probes_the_origin_when_the_page_is_unreachable() {
+        let client = FakeClient::new()
+            .error("https://example.com/blog/post")
+            .feed("https://example.com/rss", RSS);
+
+        let discovered = discover(&client, "https://example.com/blog/post")
+            .await
+            .unwrap();
+
+        assert_eq!(discovered.feed_url, "https://example.com/rss");
+    }
+
+    #[tokio::test]
+    async fn probes_the_origin_after_an_http_error() {
+        let client = FakeClient::new()
+            .route("https://example.com/post", 404, "")
+            .feed("https://example.com/atom.xml", RSS);
+
+        let discovered = discover(&client, "https://example.com/post").await.unwrap();
+
+        assert_eq!(discovered.feed_url, "https://example.com/atom.xml");
     }
 
     #[tokio::test]

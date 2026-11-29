@@ -21,6 +21,7 @@ A personal, local-only desktop news reader built with **Tauri v2**. The user ent
    - if the response is already RSS/Atom/JSON Feed, use it directly
    - otherwise parse HTML for `<link rel="alternate" type="application/rss+xml|application/atom+xml">`
    - otherwise try `/feed`, `/rss`, `/atom.xml`, `/feed.xml`, `/rss.xml`
+   - if the address errors out or returns a non-2xx status, probe those five paths at the origin root in parallel with a 4 s per-request timeout, then continue to indirect search
    - if nothing is found, show a clear error
    - **Preview before saving**: after the address is entered, show a preview panel with a loading state, then either the result or an error. Success shows site title, discovered feed URL, and the 3 latest article titles (with images if available, including an `og:image` fallback), plus an "Add" button. Failure shows the reason (invalid URL, unreachable, timeout, HTTP status, no feed found) and a "Retry" button. Nothing is saved until the user confirms with "Add". Implement as a backend command `preview_source(url)` that does not touch the database.
 2. **Manage sources**: sidebar lists sources with unread count and a favicon; drag rows to reorder them and drag the sidebar edge to resize it (both persisted); allow remove, rename, and mark all of a source's articles read. Selecting "All" shows a merged feed sorted by date (newest first).
@@ -43,7 +44,8 @@ A personal, local-only desktop news reader built with **Tauri v2**. The user ent
 The baseline above is not frozen. These additions are part of the app and are tested and documented here.
 
 - **Indirect feeds.** If direct discovery fails (no feed, blocked by bot protection, HTTP error, timeout), try Google News RSS (`site:<host>`) then Bing News RSS. Persist the provider (`direct`, `google`, `bing`) and show a link icon plus "via Google News"/"via Bing News" in the preview, sidebar, top bar, cards, and reader. Only the site host is sent to the index; direct feeds always win.
-- **FeedBurner aliases.** A `feedproxy.google.com` URL that 404s is retried as `https://feeds.feedburner.com/<path>` before falling back to search indexes.
+- **FeedBurner aliases.** A `feedproxy.google.com` URL that 404s is retried as `https://feeds.feedburner.com/<path>` before probing origin paths and falling back to search indexes.
+- **Origin probes on failure.** When the supplied page cannot be fetched or returns a non-2xx status, the five common feed paths are probed at the origin root concurrently (4 s timeout each), so a dead page or article URL does not skip well-known feeds. Runs before Google/Bing search.
 - **Search-index images.** Read Bing News `<News:Image>` as an image fallback.
 - **Preview images.** When the three preview entries carry no image, fetch `og:image` from their article pages concurrently (maximum three requests).
 - **Persisted reader images.** A lazy `og:image` lookup is written to `articles.image_url` once, so later launches render the image without refetching the article page.
@@ -99,7 +101,7 @@ Rules:
 
 Tests are required and must run offline with no real network access.
 
-- **Rust** (`cargo test`): unit tests for feed discovery (feed URL directly, `<link rel="alternate">`, common-path fallback, nothing found), RSS/Atom/JSON Feed parsing (using small fixture files in `src-tauri/tests/fixtures/`), image extraction fallbacks, HTML stripping, and `preview_source` success/failure cases. DB tests use in-memory SQLite and cover migrations, de-duplication on re-fetch, and read/starred state. Use the fake `HttpClient` (or `wiremock`/`httpmock`) for HTTP.
+- **Rust** (`cargo test`): unit tests for feed discovery (feed URL directly, `<link rel="alternate">`, common-path fallback, parallel origin probes after unreachable/HTTP failures, nothing found), RSS/Atom/JSON Feed parsing (using small fixture files in `src-tauri/tests/fixtures/`), image extraction fallbacks, HTML stripping, and `preview_source` success/failure cases. DB tests use in-memory SQLite and cover migrations, de-duplication on re-fetch, and read/starred state. Use the fake `HttpClient` (or `wiremock`/`httpmock`) for HTTP.
 - **Frontend** (`npm test`, Vitest + React Testing Library): tests for the add-source preview flow (loading, success, error, nothing saved until "Add"), share URL generation, theme toggle persistence, and magazine grid rendering from sample data. Mock `lib/api.ts`.
 - No end-to-end or visual tests.
 - Add or update tests together with each feature; do not leave failing or skipped tests.

@@ -72,13 +72,14 @@ impl From<reqwest::Error> for AppError {
 
 #[cfg(test)]
 pub mod testing {
-    use std::collections::HashMap;
+    use std::collections::{HashMap, HashSet};
 
     use super::*;
 
     #[derive(Default)]
     pub struct FakeClient {
         routes: HashMap<String, HttpResponse>,
+        failures: HashSet<String>,
     }
 
     impl FakeClient {
@@ -98,6 +99,11 @@ pub mod testing {
             self
         }
 
+        pub fn error(mut self, url: &str) -> Self {
+            self.failures.insert(url.to_string());
+            self
+        }
+
         pub fn feed(self, url: &str, body: &str) -> Self {
             self.route(url, 200, body)
         }
@@ -109,6 +115,7 @@ pub mod testing {
 
     impl HttpClient for FakeClient {
         fn get<'a>(&'a self, url: &'a str) -> BoxFuture<'a, AppResult<HttpResponse>> {
+            let failure = self.failures.contains(url);
             let response = self
                 .routes
                 .get(url)
@@ -118,7 +125,13 @@ pub mod testing {
                     body: String::new(),
                     final_url: url.to_string(),
                 });
-            Box::pin(async move { Ok(response) })
+            Box::pin(async move {
+                if failure {
+                    Err(AppError::Unreachable("simulated network failure".to_string()))
+                } else {
+                    Ok(response)
+                }
+            })
         }
     }
 
