@@ -82,7 +82,7 @@ mod tests {
         let version: i64 = conn
             .pragma_query_value(None, "user_version", |row| row.get(0))
             .unwrap();
-        assert_eq!(version, 2);
+        assert_eq!(version, 3);
     }
 
     #[test]
@@ -208,6 +208,81 @@ mod tests {
 
         assert_eq!(cleared, 2);
         assert_eq!(sources[0].unread_count, 0);
+    }
+
+    #[test]
+    fn reorders_sources_and_appends_new_ones() {
+        let db = Db::in_memory();
+        let mut ids = Vec::new();
+
+        for name in ["Alpha", "Bravo", "Charlie"] {
+            let discovered = crate::feeds::discover::Discovered {
+                feed_url: format!("https://example.com/{name}"),
+                title: Some(name.to_string()),
+                site_url: None,
+                provider: crate::models::FeedProvider::Direct,
+                feed: crate::feeds::parse::ParsedFeed {
+                    title: None,
+                    site_url: None,
+                    entries: vec![entry("one")],
+                },
+            };
+            ids.push(crate::feeds::fetch::store_source(&db, discovered, 1).unwrap().id);
+        }
+
+        db.with(|conn| sources::reorder(conn, &[ids[2], ids[0], ids[1]]))
+            .unwrap();
+        let titles: Vec<String> = db
+            .with(|conn| sources::list(conn))
+            .unwrap()
+            .into_iter()
+            .map(|source| source.title)
+            .collect();
+        assert_eq!(titles, vec!["Charlie", "Alpha", "Bravo"]);
+
+        let discovered = crate::feeds::discover::Discovered {
+            feed_url: "https://example.com/Delta".to_string(),
+            title: Some("Delta".to_string()),
+            site_url: None,
+            provider: crate::models::FeedProvider::Direct,
+            feed: crate::feeds::parse::ParsedFeed {
+                title: None,
+                site_url: None,
+                entries: vec![entry("two")],
+            },
+        };
+        crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+
+        let titles: Vec<String> = db
+            .with(|conn| sources::list(conn))
+            .unwrap()
+            .into_iter()
+            .map(|source| source.title)
+            .collect();
+        assert_eq!(titles.last().map(String::as_str), Some("Delta"));
+    }
+
+    #[test]
+    fn toggles_individual_read_state() {
+        let db = Db::in_memory();
+        let discovered = crate::feeds::discover::Discovered {
+            feed_url: "https://example.com/feed".to_string(),
+            title: Some("Example".to_string()),
+            site_url: None,
+            provider: crate::models::FeedProvider::Direct,
+            feed: crate::feeds::parse::ParsedFeed {
+                title: None,
+                site_url: None,
+                entries: vec![entry("a")],
+            },
+        };
+        crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+
+        db.with(|conn| articles::set_read(conn, 1, true)).unwrap();
+        assert_eq!(db.with(|conn| sources::list(conn)).unwrap()[0].unread_count, 0);
+
+        db.with(|conn| articles::set_read(conn, 1, false)).unwrap();
+        assert_eq!(db.with(|conn| sources::list(conn)).unwrap()[0].unread_count, 1);
     }
 
     #[test]

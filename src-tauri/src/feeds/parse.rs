@@ -296,19 +296,118 @@ pub fn first_image(html: &str, base: Option<&Url>) -> Option<String> {
     })
 }
 
-/// Open Graph image of an article page, used lazily for image-less cards.
-pub fn og_image(html: &str, base_url: &str) -> Option<String> {
+/// Image for an article page, used lazily for image-less cards. Tries Open
+/// Graph, Twitter cards, JSON-LD, then the first plausible inline image.
+pub fn article_image(html: &str, base_url: &str) -> Option<String> {
     let document = Html::parse_document(html);
-    let selector = Selector::parse("meta[property='og:image'], meta[name='og:image']").ok()?;
     let base = Url::parse(base_url).ok();
 
+    meta_image(&document, "meta[property='og:image'], meta[name='og:image']", base.as_ref())
+        .or_else(|| {
+            meta_image(
+                &document,
+                "meta[property='twitter:image'], meta[name='twitter:image']",
+                base.as_ref(),
+            )
+        })
+        .or_else(|| {
+            meta_image(&document, "link[rel='image_src']", base.as_ref())
+                .or_else(|| link_href_image(&document, base.as_ref()))
+        })
+        .or_else(|| json_ld_image(&document, base.as_ref()))
+        .or_else(|| first_page_image(&document, base.as_ref()))
+}
+
+fn meta_image(document: &Html, selector: &str, base: Option<&Url>) -> Option<String> {
+    let selector = Selector::parse(selector).ok()?;
     document.select(&selector).find_map(|element| {
-        let content = element.value().attr("content")?.trim();
-        if content.is_empty() {
+        let content = element
+            .value()
+            .attr("content")
+            .or_else(|| element.value().attr("href"))?
+            .trim();
+        if content.is_empty() || content.starts_with("data:") {
             None
         } else {
-            Some(absolutize(base.as_ref(), content))
+            Some(absolutize(base, content))
         }
+    })
+}
+
+fn link_href_image(document: &Html, base: Option<&Url>) -> Option<String> {
+    let selector = Selector::parse("link[rel='image_src']").ok()?;
+    document.select(&selector).find_map(|element| {
+        let href = element.value().attr("href")?.trim();
+        if href.is_empty() {
+            None
+        } else {
+            Some(absolutize(base, href))
+        }
+    })
+}
+
+fn json_ld_image(document: &Html, base: Option<&Url>) -> Option<String> {
+    let selector = Selector::parse("script[type='application/ld+json']").ok()?;
+
+    document.select(&selector).find_map(|element| {
+        let payload = element.text().collect::<String>();
+        let value = serde_json::from_str::<serde_json::Value>(&payload).ok()?;
+        find_json_image(&value).map(|url| absolutize(base, &url))
+    })
+}
+
+fn find_json_image(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::Object(map) => map
+            .get("image")
+            .and_then(json_image_value)
+            .or_else(|| map.values().find_map(find_json_image)),
+        serde_json::Value::Array(items) => items.iter().find_map(find_json_image),
+        _ => None,
+    }
+}
+
+fn json_image_value(value: &serde_json::Value) -> Option<String> {
+    match value {
+        serde_json::Value::String(url) if !url.trim().is_empty() => Some(url.clone()),
+        serde_json::Value::Object(map) => map
+            .get("url")
+            .and_then(|url| url.as_str())
+            .map(str::to_string),
+        serde_json::Value::Array(items) => items.iter().find_map(json_image_value),
+        _ => None,
+    }
+}
+
+fn first_page_image(document: &Html, base: Option<&Url>) -> Option<String> {
+    let selector = Selector::parse("img[src]").ok()?;
+
+    document.select(&selector).find_map(|element| {
+        let value = element.value();
+        let src = value.attr("src")?.trim();
+        if src.is_empty() || src.starts_with("data:") {
+            return None;
+        }
+
+        let hint = format!(
+            "{} {}",
+            value.attr("class").unwrap_or_default(),
+            value.attr("alt").unwrap_or_default()
+        )
+        .to_ascii_lowercase();
+        if ["logo", "icon", "avatar", "sprite", "emoji"]
+            .iter()
+            .any(|word| hint.contains(word))
+        {
+            return None;
+        }
+
+        let width = value.attr("width").and_then(|width| width.parse::<u32>().ok());
+        if width.is_some_and(|width| width < 200) {
+            return None;
+        }
+
+        Some(absolutize(base, src))
     })
 }
 
@@ -446,10 +545,33 @@ mod tests {
     fn extracts_og_image_and_resolves_it() {
         let html = r#"<html><head><meta property="og:image" content="/cover.png"></head></html>"#;
         assert_eq!(
-            og_image(html, "https://example.com/post/1").as_deref(),
+            article_image(html, "https://example.com/post/1").as_deref(),
             Some("https://example.com/cover.png")
         );
-        assert_eq!(og_image("<html></html>", "https://example.com"), None);
+        assert_eq!(article_image("<html></html>", "https://example.com"), None);
+    }
+
+    #[test]
+    fn falls_back_to_twitter_json_ld_and_page_images() {
+        let twitter = r#"<meta name="twitter:image" content="https://cdn.example.com/t.jpg">"#;
+        assert_eq!(
+            article_image(twitter, "https://example.com/a").as_deref(),
+            Some("https://cdn.example.com/t.jpg")
+        );
+
+        let json_ld = r#"<script type="application/ld+json">
+            {"@type":"Article","image":{"url":"https://cdn.example.com/j.jpg"}}
+        </script>"#;
+        assert_eq!(
+            article_image(json_ld, "https://example.com/a").as_deref(),
+            Some("https://cdn.example.com/j.jpg")
+        );
+
+        let page = r#"<img class="site-logo" src="/logo.png"><img src="/hero.jpg">"#;
+        assert_eq!(
+            article_image(page, "https://example.com/a").as_deref(),
+            Some("https://example.com/hero.jpg")
+        );
     }
 
     #[test]

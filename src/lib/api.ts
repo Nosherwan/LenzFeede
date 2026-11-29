@@ -117,6 +117,14 @@ export function markRead(id: number): Promise<void> {
   return invoke<void>("mark_read", { id });
 }
 
+export function reorderSources(ids: number[]): Promise<void> {
+  return invoke<void>("reorder_sources", { ids });
+}
+
+export function setRead(id: number, read: boolean): Promise<void> {
+  return invoke<void>("set_read", { id, read });
+}
+
 export function markAllRead(): Promise<void> {
   return invoke<void>("mark_all_read");
 }

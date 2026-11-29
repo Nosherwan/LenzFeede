@@ -118,8 +118,19 @@ pub fn mark_source_read(conn: &Connection, source_id: i64) -> AppResult<usize> {
     Ok(changed)
 }
 
+pub fn set_read(conn: &Connection, id: i64, read: bool) -> AppResult<()> {
+    let changed = conn.execute(
+        "UPDATE articles SET read = ?2 WHERE id = ?1",
+        params![id, read],
+    )?;
+    if changed == 0 {
+        return Err(AppError::NotFound("That article no longer exists.".to_string()));
+    }
+    Ok(())
+}
+
 pub fn mark_read(conn: &Connection, id: i64) -> AppResult<()> {
-    update_flag(conn, "UPDATE articles SET read = 1 WHERE id = ?1", id)
+    set_read(conn, id, true)
 }
 
 pub fn set_starred(conn: &Connection, id: i64, starred: bool) -> AppResult<()> {
@@ -133,10 +144,3 @@ pub fn set_starred(conn: &Connection, id: i64, starred: bool) -> AppResult<()> {
     Ok(())
 }
 
-fn update_flag(conn: &Connection, sql: &str, id: i64) -> AppResult<()> {
-    let changed = conn.execute(sql, [id])?;
-    if changed == 0 {
-        return Err(AppError::NotFound("That article no longer exists.".to_string()));
-    }
-    Ok(())
-}

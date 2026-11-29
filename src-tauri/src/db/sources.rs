@@ -41,8 +41,8 @@ pub fn insert(conn: &Connection, discovered: &Discovered, now: i64) -> AppResult
         .unwrap_or_else(|| host_label(&discovered.feed_url));
 
     conn.execute(
-        "INSERT INTO sources (title, feed_url, site_url, added_at, provider) \
-         VALUES (?1, ?2, ?3, ?4, ?5)",
+        "INSERT INTO sources (title, feed_url, site_url, added_at, provider, position) \
+         VALUES (?1, ?2, ?3, ?4, ?5, (SELECT COALESCE(MAX(position) + 1, 0) FROM sources))",
         params![
             title,
             discovered.feed_url.as_str(),
@@ -63,7 +63,9 @@ pub fn get(conn: &Connection, id: i64) -> AppResult<Option<Source>> {
 }
 
 pub fn list(conn: &Connection) -> AppResult<Vec<Source>> {
-    let mut stmt = conn.prepare(&format!("{SELECT} ORDER BY s.title COLLATE NOCASE"))?;
+    let mut stmt = conn.prepare(&format!(
+        "{SELECT} ORDER BY s.position, s.title COLLATE NOCASE"
+    ))?;
     let rows = stmt.query_map([], from_row)?;
     Ok(rows.collect::<rusqlite::Result<Vec<_>>>()?)
 }
@@ -83,6 +85,18 @@ pub fn rename(conn: &Connection, id: i64, title: &str) -> AppResult<Source> {
     }
 
     get(conn, id)?.ok_or_else(|| AppError::NotFound("That source no longer exists.".to_string()))
+}
+
+pub fn reorder(conn: &mut Connection, ids: &[i64]) -> AppResult<()> {
+    let tx = conn.transaction()?;
+    for (index, id) in ids.iter().enumerate() {
+        tx.execute(
+            "UPDATE sources SET position = ?2 WHERE id = ?1",
+            params![id, index as i64],
+        )?;
+    }
+    tx.commit()?;
+    Ok(())
 }
 
 pub fn remove(conn: &Connection, id: i64) -> AppResult<()> {

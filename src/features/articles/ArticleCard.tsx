@@ -14,6 +14,7 @@ interface Props {
   focused?: boolean;
   onOpen: (article: Article) => void;
   onToggleStar: (article: Article) => void;
+  onToggleRead: (article: Article) => void;
 }
 
 function initials(value: string): string {
@@ -32,6 +33,7 @@ export default function ArticleCard({
   focused = false,
   onOpen,
   onToggleStar,
+  onToggleRead,
 }: Props) {
   const { imageUrl, cardRef } = useOgImage(article);
   const [shareOpen, setShareOpen] = useState(false);
@@ -65,7 +67,7 @@ export default function ArticleCard({
   return (
     <article
       ref={cardRef}
-      className={`card card--${variant}${shareOpen ? " is-share-open" : ""}${focused ? " is-focused" : ""}`}
+      className={`card card--${variant}${shareOpen ? " is-share-open" : ""}${focused ? " is-focused" : ""}${article.read ? " is-read" : ""}`}
       style={{ animationDelay: `${Math.min(index, 12) * 20}ms` }}
       tabIndex={0}
       data-article-id={article.id}
@@ -104,6 +106,20 @@ export default function ArticleCard({
         {article.summary !== "" && <p className="card__summary">{article.summary}</p>}
 
         <div className="card__actions">
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={article.read ? "Mark as unread" : "Mark as read"}
+            aria-pressed={article.read}
+            title={article.read ? "Mark as unread" : "Mark as read"}
+            onClick={(event) => {
+              event.stopPropagation();
+              onToggleRead(article);
+            }}
+          >
+            {article.read ? "✓" : "○"}
+          </button>
+
           <button
             type="button"
             className={`icon-button ${article.starred ? "is-starred" : ""}`}

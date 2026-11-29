@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SourceSidebar from "./SourceSidebar";
 
@@ -20,6 +20,7 @@ function renderSidebar(onClearData = vi.fn()) {
       onClearData={onClearData}
       refreshMinutes={0}
       onRefreshMinutesChange={vi.fn()}
+      onReorder={vi.fn()}
     />,
   );
   return onClearData;
@@ -56,6 +57,7 @@ describe("SourceSidebar actions", () => {
         onClearData={vi.fn()}
         refreshMinutes={0}
         onRefreshMinutesChange={vi.fn()}
+        onReorder={vi.fn()}
       />,
     );
 
@@ -79,5 +81,46 @@ describe("SourceSidebar data reset", () => {
     await user.click(screen.getByRole("button", { name: "Clear all data" }));
     await user.click(screen.getByRole("button", { name: "Delete" }));
     expect(onClearData).toHaveBeenCalledTimes(1);
+  });
+
+  it("reorders sources on drop", () => {
+    const onReorder = vi.fn();
+    const sources = [1, 2, 3].map((id) => ({
+      id,
+      title: `Source ${id}`,
+      feedUrl: `https://example.com/${id}`,
+      siteUrl: "https://example.com",
+      addedAt: 0,
+      provider: "direct" as const,
+      unreadCount: 0,
+    }));
+
+    const { container } = render(
+      <SourceSidebar
+        sources={sources}
+        selectedId={null}
+        filter="all"
+        refreshing={false}
+        onSelectSource={vi.fn()}
+        onSelectFilter={vi.fn()}
+        onAdd={vi.fn()}
+        onRefresh={vi.fn()}
+        onRemove={vi.fn()}
+        onRename={vi.fn()}
+        onMarkSourceRead={vi.fn()}
+        onClearData={vi.fn()}
+        refreshMinutes={0}
+        onRefreshMinutesChange={vi.fn()}
+        onReorder={onReorder}
+      />,
+    );
+
+    const first = container.querySelector('[data-source-id="1"]')!;
+    const third = container.querySelector('[data-source-id="3"]')!;
+    fireEvent.dragStart(first);
+    fireEvent.dragOver(third);
+    fireEvent.drop(third);
+
+    expect(onReorder).toHaveBeenCalledWith([2, 3, 1]);
   });
 });

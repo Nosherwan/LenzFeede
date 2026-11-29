@@ -65,6 +65,16 @@ pub fn mark_read(state: State<'_, AppState>, id: i64) -> AppResult<()> {
 }
 
 #[tauri::command]
+pub fn reorder_sources(state: State<'_, AppState>, ids: Vec<i64>) -> AppResult<()> {
+    state.db.with(|conn| sources::reorder(conn, &ids))
+}
+
+#[tauri::command]
+pub fn set_read(state: State<'_, AppState>, id: i64, read: bool) -> AppResult<()> {
+    state.db.with(|conn| articles::set_read(conn, id, read))
+}
+
+#[tauri::command]
 pub fn mark_all_read(state: State<'_, AppState>) -> AppResult<()> {
     state.db.with(|conn| articles::mark_all_read(conn))?;
     Ok(())
@@ -105,7 +115,7 @@ pub async fn og_image(
         return Ok(None);
     }
 
-    let image = parse::og_image(&response.body, &response.final_url);
+    let image = parse::article_image(&response.body, &response.final_url);
     if let Some(image) = &image {
         state
             .db

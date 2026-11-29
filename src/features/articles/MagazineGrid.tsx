@@ -8,6 +8,7 @@ interface Props {
   focusedId?: number | null;
   onOpen: (article: Article) => void;
   onToggleStar: (article: Article) => void;
+  onToggleRead: (article: Article) => void;
 }
 
 function SkeletonCard({ hero = false }: { hero?: boolean }) {
@@ -29,6 +30,7 @@ export default function MagazineGrid({
   focusedId = null,
   onOpen,
   onToggleStar,
+  onToggleRead,
 }: Props) {
   const { visible, sentinelRef, hasMore } = useIncrementalList(articles);
 
@@ -68,6 +70,7 @@ export default function MagazineGrid({
           focused={hero.id === focusedId}
           onOpen={onOpen}
           onToggleStar={onToggleStar}
+          onToggleRead={onToggleRead}
         />
       )}
 
@@ -81,6 +84,7 @@ export default function MagazineGrid({
             focused={article.id === focusedId}
             onOpen={onOpen}
             onToggleStar={onToggleStar}
+            onToggleRead={onToggleRead}
           />
         ))}
       </div>

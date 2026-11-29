@@ -10,6 +10,8 @@ import {
   refresh,
   removeSource,
   renameSource,
+  reorderSources,
+  setRead,
   setStarred,
   toAppError,
   type Article,
@@ -190,32 +192,73 @@ export default function App() {
     await loadArticles({ sourceId: source.id, filter: "all" });
   };
 
-  const markArticleRead = useCallback(
-    async (article: Article) => {
-      if (article.read) {
-        return;
-      }
-      setArticles((current) =>
-        filter === "unread"
-          ? current.filter((item) => item.id !== article.id)
-          : current.map((item) => (item.id === article.id ? { ...item, read: true } : item)),
-      );
+  const updateReadState = useCallback(
+    (article: Article, read: boolean) => {
+      setArticles((current) => {
+        if (filter === "unread" && read) {
+          return current.filter((item) => item.id !== article.id);
+        }
+        return current.map((item) => (item.id === article.id ? { ...item, read } : item));
+      });
       setSources((current) =>
         current.map((source) =>
-          source.id === article.sourceId && source.unreadCount > 0
-            ? { ...source, unreadCount: source.unreadCount - 1 }
+          source.id === article.sourceId
+            ? {
+                ...source,
+                unreadCount: Math.max(0, source.unreadCount + (read ? -1 : 1)),
+              }
             : source,
         ),
       );
-      markRead(article.id).catch(() => {});
+      setReader((current) =>
+        current !== null && current.id === article.id ? { ...current, read } : current,
+      );
     },
     [filter],
   );
 
+  const markArticleRead = useCallback(
+    (article: Article) => {
+      if (article.read) {
+        return;
+      }
+      updateReadState(article, true);
+      markRead(article.id).catch(() => {});
+    },
+    [updateReadState],
+  );
+
+  const toggleRead = async (article: Article) => {
+    const nextRead = !article.read;
+    updateReadState(article, nextRead);
+    try {
+      await setRead(article.id, nextRead);
+    } catch (error) {
+      setBanner(toAppError(error).message);
+      await loadArticles();
+      await loadSources();
+    }
+  };
+
+  const handleReorder = async (ids: number[]) => {
+    const byId = new Map(sources.map((source) => [source.id, source]));
+    setSources(
+      ids
+        .map((id) => byId.get(id))
+        .filter((source): source is Source => source !== undefined),
+    );
+    try {
+      await reorderSources(ids);
+    } catch (error) {
+      setBanner(toAppError(error).message);
+      await loadSources();
+    }
+  };
+
   const openArticle = async (article: Article) => {
     setReader(article);
     setReaderLoading(true);
-    void markArticleRead(article);
+    markArticleRead(article);
 
     try {
       setReader(await getArticle(article.id));
@@ -291,7 +334,7 @@ export default function App() {
         void openArticle(article);
       } else if (event.key === "m") {
         event.preventDefault();
-        void markArticleRead(article);
+        markArticleRead(article);
       } else if (event.key === "s") {
         event.preventDefault();
         void toggleStar(article);
@@ -330,6 +373,7 @@ export default function App() {
         onRename={(id, title) => void handleRename(id, title)}
         onMarkSourceRead={(id) => void handleMarkSourceRead(id)}
         onClearData={() => void handleClearData()}
+        onReorder={(ids) => void handleReorder(ids)}
         refreshMinutes={refreshMinutes}
         onRefreshMinutesChange={(minutes) => {
           setRefreshMinutes(minutes);
@@ -395,6 +439,7 @@ export default function App() {
             focusedId={focusedId}
             onOpen={(article) => void openArticle(article)}
             onToggleStar={(article) => void toggleStar(article)}
+            onToggleRead={(article) => void toggleRead(article)}
           />
         </div>
       </main>

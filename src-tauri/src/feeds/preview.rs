@@ -1,6 +1,6 @@
 use super::discover::{discover, Discovered};
 use super::http::HttpClient;
-use super::parse::{og_image, ParsedEntry};
+use super::parse::{article_image, ParsedEntry};
 use crate::error::AppResult;
 use crate::models::{Preview, PreviewArticle};
 
@@ -72,7 +72,7 @@ async fn preview_image<H: HttpClient + ?Sized>(
     if !(200..=299).contains(&response.status) {
         return None;
     }
-    og_image(&response.body, &response.final_url)
+    article_image(&response.body, &response.final_url)
 }
 
 fn host_label(feed_url: &str) -> String {

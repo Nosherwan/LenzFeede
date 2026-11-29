@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import MagazineGrid from "./MagazineGrid";
 import type { Article } from "../../lib/api";
 
@@ -36,6 +37,7 @@ describe("MagazineGrid", () => {
         loading={false}
         onOpen={vi.fn()}
         onToggleStar={vi.fn()}
+        onToggleRead={vi.fn()}
       />,
     );
 
@@ -48,7 +50,7 @@ describe("MagazineGrid", () => {
 
   it("shows skeletons during the first load", () => {
     render(
-      <MagazineGrid articles={[]} loading onOpen={vi.fn()} onToggleStar={vi.fn()} />,
+      <MagazineGrid articles={[]} loading onOpen={vi.fn()} onToggleStar={vi.fn()} onToggleRead={vi.fn()} />,
     );
 
     expect(screen.getByLabelText("Loading articles")).toBeInTheDocument();
@@ -61,9 +63,28 @@ describe("MagazineGrid", () => {
         loading={false}
         onOpen={vi.fn()}
         onToggleStar={vi.fn()}
+        onToggleRead={vi.fn()}
       />,
     );
 
     expect(screen.getByText("Nothing here yet")).toBeInTheDocument();
+  });
+
+  it("toggles read state from a card button", async () => {
+    const user = userEvent.setup();
+    const onToggleRead = vi.fn();
+
+    render(
+      <MagazineGrid
+        articles={[article(1, { title: "Read me" })]}
+        loading={false}
+        onOpen={vi.fn()}
+        onToggleStar={vi.fn()}
+        onToggleRead={onToggleRead}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Mark as read" }));
+    expect(onToggleRead).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }));
   });
 });

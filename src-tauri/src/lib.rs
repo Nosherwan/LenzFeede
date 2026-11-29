@@ -32,6 +32,8 @@ pub fn run() {
             commands::get_article,
             commands::mark_read,
             commands::mark_all_read,
+            commands::reorder_sources,
+            commands::set_read,
             commands::mark_source_read,
             commands::set_starred,
             commands::refresh,

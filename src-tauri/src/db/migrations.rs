@@ -4,7 +4,7 @@ use crate::error::AppResult;
 
 /// Append-only list of schema migrations. Index + 1 is the `user_version`
 /// reached after applying the migration at that index.
-const MIGRATIONS: &[&str] = &[V1_INITIAL, V2_SOURCE_PROVIDER];
+const MIGRATIONS: &[&str] = &[V1_INITIAL, V2_SOURCE_PROVIDER, V3_SOURCE_POSITION];
 
 const V1_INITIAL: &str = r#"
 CREATE TABLE sources (
@@ -37,6 +37,11 @@ CREATE INDEX idx_articles_source ON articles (source_id, published_at DESC);
 
 const V2_SOURCE_PROVIDER: &str = r#"
 ALTER TABLE sources ADD COLUMN provider TEXT NOT NULL DEFAULT 'direct';
+"#;
+
+const V3_SOURCE_POSITION: &str = r#"
+ALTER TABLE sources ADD COLUMN position INTEGER NOT NULL DEFAULT 0;
+UPDATE sources SET position = id;
 "#;
 
 pub fn migrate(conn: &mut Connection) -> AppResult<()> {
@@ -76,7 +81,12 @@ mod tests {
             .query_row("SELECT provider FROM sources", [], |row| row.get(0))
             .unwrap();
 
-        assert_eq!(version, 2);
+        let position: i64 = conn
+            .query_row("SELECT position FROM sources", [], |row| row.get(0))
+            .unwrap();
+
+        assert_eq!(version, 3);
         assert_eq!(provider, "direct");
+        assert_eq!(position, 1);
     }
 }

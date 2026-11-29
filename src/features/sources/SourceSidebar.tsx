@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from "react";
+import { useState, type DragEvent, type SubmitEvent } from "react";
 import type { ArticleFilter, Source } from "../../lib/api";
 import type { RefreshMinutes } from "../../lib/preferences";
 import ProviderBadge from "../../components/ProviderBadge";
@@ -19,6 +19,7 @@ interface Props {
   onRename: (id: number, title: string) => void;
   onMarkSourceRead: (id: number) => void;
   onClearData: () => void;
+  onReorder: (ids: number[]) => void;
   refreshMinutes: RefreshMinutes;
   onRefreshMinutesChange: (minutes: RefreshMinutes) => void;
 }
@@ -42,12 +43,31 @@ export default function SourceSidebar({
   onRename,
   onMarkSourceRead,
   onClearData,
+  onReorder,
   refreshMinutes,
   onRefreshMinutesChange,
 }: Props) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
   const [confirmClear, setConfirmClear] = useState(false);
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [overId, setOverId] = useState<number | null>(null);
+
+  const handleDrop = (event: DragEvent<HTMLDivElement>, targetId: number) => {
+    event.preventDefault();
+    if (dragId !== null && dragId !== targetId) {
+      const from = sources.findIndex((source) => source.id === dragId);
+      const to = sources.findIndex((source) => source.id === targetId);
+      if (from >= 0 && to >= 0) {
+        const next = [...sources];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        onReorder(next.map((source) => source.id));
+      }
+    }
+    setDragId(null);
+    setOverId(null);
+  };
 
   const startRename = (source: Source) => {
     setEditingId(source.id);
@@ -129,9 +149,34 @@ export default function SourceSidebar({
             </form>
           ) : (
             <div
-              className={`sidebar__row${selectedId === source.id ? " is-selected" : ""}`}
+              className={`sidebar__row${selectedId === source.id ? " is-selected" : ""}${
+                dragId === source.id ? " is-dragging" : ""
+              }${overId === source.id && dragId !== source.id ? " is-drop-target" : ""}`}
               key={source.id}
+              data-source-id={source.id}
+              draggable
+              onDragStart={(event) => {
+                setDragId(source.id);
+                if (event.dataTransfer) {
+                  event.dataTransfer.effectAllowed = "move";
+                }
+              }}
+              onDragOver={(event) => {
+                event.preventDefault();
+                if (dragId !== null && dragId !== source.id) {
+                  setOverId(source.id);
+                }
+              }}
+              onDragLeave={() => setOverId((current) => (current === source.id ? null : current))}
+              onDrop={(event) => handleDrop(event, source.id)}
+              onDragEnd={() => {
+                setDragId(null);
+                setOverId(null);
+              }}
             >
+              <span className="drag-handle" aria-hidden="true">
+                ⋮⋮
+              </span>
               <button
                 type="button"
                 className="nav-item nav-item--source"
