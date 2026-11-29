@@ -123,10 +123,19 @@ describe("SourceSidebar data reset", () => {
 
     const first = container.querySelector('[data-source-id="1"]')!;
     const third = container.querySelector('[data-source-id="3"]')!;
-    fireEvent.dragStart(first);
-    fireEvent.dragOver(third);
-    fireEvent.drop(third);
+    const payload = new Map<string, string>();
+    const dataTransfer = {
+      effectAllowed: "",
+      dropEffect: "",
+      setData: (type: string, value: string) => payload.set(type, value),
+      getData: (type: string) => payload.get(type) ?? "",
+    } as unknown as DataTransfer;
 
+    fireEvent.dragStart(first, { dataTransfer });
+    fireEvent.dragOver(third, { dataTransfer });
+    fireEvent.drop(third, { dataTransfer });
+
+    expect(payload.get("text/plain")).toBe("1");
     expect(onReorder).toHaveBeenCalledWith([2, 3, 1]);
   });
 

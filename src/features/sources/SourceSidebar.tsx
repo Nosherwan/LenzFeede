@@ -1,4 +1,4 @@
-import { useState, type DragEvent, type SubmitEvent } from "react";
+import { useRef, useState, type DragEvent, type SubmitEvent } from "react";
 import type { ArticleFilter, Source } from "../../lib/api";
 import type { RefreshMinutes } from "../../lib/preferences";
 import ProviderBadge from "../../components/ProviderBadge";
@@ -57,11 +57,14 @@ export default function SourceSidebar({
   const [confirmClear, setConfirmClear] = useState(false);
   const [dragId, setDragId] = useState<number | null>(null);
   const [overId, setOverId] = useState<number | null>(null);
+  const dragIdRef = useRef<number | null>(null);
 
   const handleDrop = (event: DragEvent<HTMLDivElement>, targetId: number) => {
     event.preventDefault();
-    if (dragId !== null && dragId !== targetId) {
-      const from = sources.findIndex((source) => source.id === dragId);
+    const dropped = Number(event.dataTransfer?.getData("text/plain"));
+    const sourceId = dragIdRef.current ?? (Number.isFinite(dropped) ? dropped : dragId);
+    if (sourceId !== null && sourceId !== targetId) {
+      const from = sources.findIndex((source) => source.id === sourceId);
       const to = sources.findIndex((source) => source.id === targetId);
       if (from >= 0 && to >= 0) {
         const next = [...sources];
@@ -70,6 +73,7 @@ export default function SourceSidebar({
         onReorder(next.map((source) => source.id));
       }
     }
+    dragIdRef.current = null;
     setDragId(null);
     setOverId(null);
   };
@@ -161,13 +165,19 @@ export default function SourceSidebar({
               data-source-id={source.id}
               draggable
               onDragStart={(event) => {
+                dragIdRef.current = source.id;
                 setDragId(source.id);
                 if (event.dataTransfer) {
                   event.dataTransfer.effectAllowed = "move";
+                  event.dataTransfer.setData("text/plain", String(source.id));
                 }
               }}
+              onDragEnter={(event) => event.preventDefault()}
               onDragOver={(event) => {
                 event.preventDefault();
+                if (event.dataTransfer) {
+                  event.dataTransfer.dropEffect = "move";
+                }
                 if (dragId !== null && dragId !== source.id) {
                   setOverId(source.id);
                 }
@@ -175,6 +185,7 @@ export default function SourceSidebar({
               onDragLeave={() => setOverId((current) => (current === source.id ? null : current))}
               onDrop={(event) => handleDrop(event, source.id)}
               onDragEnd={() => {
+                dragIdRef.current = null;
                 setDragId(null);
                 setOverId(null);
               }}
