@@ -1348,10 +1348,41 @@ body.sidebar-resizing {
   border-color: var(--danger);
 }
 
+.banner__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.banner__title {
+  font-weight: 600;
+}
+
+.banner__hint {
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.banner__actions {
+  display: flex;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .banner ul {
+  max-height: 180px;
   margin: 6px 0 0;
   padding-left: 18px;
+  overflow-y: auto;
   color: var(--muted);
+}
+
+.banner li + li {
+  margin-top: 4px;
 }
 
 .empty-state {

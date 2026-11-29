@@ -41,23 +41,57 @@ impl AppError {
 
     pub fn message(&self) -> String {
         match self {
-            AppError::InvalidUrl(reason) => format!("That is not a valid web address ({reason})."),
-            AppError::InvalidInput(reason) => reason.clone(),
-            AppError::Unreachable(reason) => format!("The site could not be reached ({reason})."),
-            AppError::Timeout => "The site took too long to respond (15 second timeout).".to_string(),
-            AppError::Http(403) => "The site refused the request (HTTP 403). It may block feed readers.".to_string(),
-            AppError::Http(429) => {
-                "The site is blocking automated requests (HTTP 429). That is a bot check, not a missing feed."
+            AppError::InvalidUrl(_) => {
+                "That doesn’t look like a web address. Try a full URL such as https://example.com."
                     .to_string()
             }
-            AppError::Http(status) => format!("The site responded with HTTP {status}."),
-            AppError::NoFeed => {
-                "No RSS, Atom, or JSON feed was found at that address.".to_string()
+            AppError::InvalidInput(reason) => reason.clone(),
+            AppError::Unreachable(_) => {
+                "Couldn’t reach the site. Check your internet connection, then try again.".to_string()
             }
-            AppError::InvalidFeed(reason) => format!("That is not a valid feed ({reason})."),
+            AppError::Timeout => {
+                "The site didn’t respond in time. It may be down or slow; try again in a moment."
+                    .to_string()
+            }
+            AppError::Http(401) => {
+                "The site requires a sign-in (HTTP 401), so its feed can’t be read.".to_string()
+            }
+            AppError::Http(403) => {
+                "The site refused access (HTTP 403). It may block feed readers.".to_string()
+            }
+            AppError::Http(404) => {
+                "This feed isn’t available (HTTP 404). It may have moved or been discontinued. \
+                 You can remove the source or try adding its site address again."
+                    .to_string()
+            }
+            AppError::Http(410) => {
+                "This feed has been discontinued (HTTP 410). Its saved articles are still \
+                 available; you can remove the source."
+                    .to_string()
+            }
+            AppError::Http(429) => {
+                "The site is checking for bots (HTTP 429). Wait a few minutes, then try again."
+                    .to_string()
+            }
+            AppError::Http(status) if (500..=599).contains(status) => format!(
+                "The site is having temporary problems (HTTP {status}). Try again later."
+            ),
+            AppError::Http(status) => {
+                format!("The site returned an unexpected response (HTTP {status}).")
+            }
+            AppError::NoFeed => {
+                "We couldn’t find an RSS feed at that address. Try the site’s home page or paste the feed URL directly."
+                    .to_string()
+            }
+            AppError::InvalidFeed(_) => {
+                "That address didn’t return a readable feed. It may have moved or stopped publishing RSS."
+                    .to_string()
+            }
             AppError::DuplicateSource => "That feed is already in your sources.".to_string(),
             AppError::NotFound(reason) => reason.clone(),
-            AppError::Db(reason) => format!("The local database could not be read ({reason})."),
+            AppError::Db(_) => {
+                "The app couldn’t read its local data. Restart the app and try again.".to_string()
+            }
         }
     }
 }
@@ -82,5 +116,31 @@ impl Serialize for AppError {
         state.serialize_field("kind", self.kind())?;
         state.serialize_field("message", &self.message())?;
         state.end()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn discontinued_feeds_get_specific_reassuring_copy() {
+        let message = AppError::Http(410).message();
+        assert!(message.contains("discontinued"));
+        assert!(message.contains("saved articles"));
+    }
+
+    #[test]
+    fn missing_feeds_mention_moving_and_next_steps() {
+        let message = AppError::Http(404).message();
+        assert!(message.contains("moved or been discontinued"));
+        assert!(message.contains("remove the source"));
+    }
+
+    #[test]
+    fn server_errors_are_described_as_temporary() {
+        let message = AppError::Http(503).message();
+        assert!(message.contains("temporary problems"));
+        assert!(message.contains("503"));
     }
 }

@@ -14,7 +14,10 @@ pub const POPULAR_URL: &str = "https://feeder.co/knowledge-base/rss-content/popu
 pub async fn fetch_popular<H: HttpClient + ?Sized>(http: &H) -> AppResult<Vec<PopularFeed>> {
     let response = http.get(POPULAR_URL).await?;
     if !(200..=299).contains(&response.status) {
-        return Err(AppError::Http(response.status));
+        return Err(AppError::NotFound(format!(
+            "Feeder’s popular feed list is unavailable right now (HTTP {}). Try again later.",
+            response.status
+        )));
     }
 
     let feeds = parse_popular(&response.body, POPULAR_URL);
@@ -200,7 +203,7 @@ mod tests {
     #[tokio::test]
     async fn reports_http_and_empty_page_errors() {
         let blocked = FakeClient::new().route(POPULAR_URL, 403, "no");
-        assert_eq!(fetch_popular(&blocked).await.unwrap_err().kind(), "http");
+        assert_eq!(fetch_popular(&blocked).await.unwrap_err().kind(), "notFound");
 
         let empty = FakeClient::new().html(POPULAR_URL, "<html></html>");
         assert_eq!(fetch_popular(&empty).await.unwrap_err().kind(), "notFound");

@@ -517,8 +517,16 @@ export default function App() {
         <div className="content">
           {refreshErrors.length > 0 && (
             <div className="banner banner--error" role="status">
-              <div>
-                <p>Some sources could not be refreshed:</p>
+              <div className="banner__body">
+                <p className="banner__title">
+                  Couldn’t refresh{" "}
+                  {refreshErrors.length === 1
+                    ? "1 source"
+                    : `${refreshErrors.length} sources`}
+                </p>
+                <p className="banner__hint">
+                  Your saved articles are still here. Check the source, or try again.
+                </p>
                 <ul>
                   {refreshErrors.map((error) => (
                     <li key={`${error.sourceId}-${error.message}`}>
@@ -527,9 +535,19 @@ export default function App() {
                   ))}
                 </ul>
               </div>
-              <button type="button" className="button" onClick={() => setRefreshErrors([])}>
-                Dismiss
-              </button>
+              <div className="banner__actions">
+                <button
+                  type="button"
+                  className="button"
+                  onClick={() => void handleRefresh()}
+                  disabled={refreshing}
+                >
+                  {refreshing ? "Trying…" : "Try again"}
+                </button>
+                <button type="button" className="button" onClick={() => setRefreshErrors([])}>
+                  Dismiss
+                </button>
+              </div>
             </div>
           )}
 
