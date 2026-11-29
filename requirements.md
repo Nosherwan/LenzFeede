@@ -43,6 +43,7 @@ A personal, local-only desktop news reader built with **Tauri v2**. The user ent
 The baseline above is not frozen. These additions are part of the app and are tested and documented here.
 
 - **Indirect feeds.** If direct discovery fails (no feed, blocked by bot protection, HTTP error, timeout), try Google News RSS (`site:<host>`) then Bing News RSS. Persist the provider (`direct`, `google`, `bing`) and show a link icon plus "via Google News"/"via Bing News" in the preview, sidebar, top bar, cards, and reader. Only the site host is sent to the index; direct feeds always win.
+- **FeedBurner aliases.** A `feedproxy.google.com` URL that 404s is retried as `https://feeds.feedburner.com/<path>` before falling back to search indexes.
 - **Search-index images.** Read Bing News `<News:Image>` as an image fallback.
 - **Preview images.** When the three preview entries carry no image, fetch `og:image` from their article pages concurrently (maximum three requests).
 - **Persisted reader images.** A lazy `og:image` lookup is written to `articles.image_url` once, so later launches render the image without refetching the article page.

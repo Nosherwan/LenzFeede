@@ -26,10 +26,20 @@ pub async fn discover<H: HttpClient + ?Sized>(http: &H, input: &str) -> AppResul
 
     match discover_direct(http, &start).await {
         Ok(discovered) => Ok(discovered),
-        Err(error) => match super::indirect::search(http, &start).await {
-            Some(discovered) => Ok(discovered),
-            None => Err(error),
-        },
+        Err(error) => {
+            // FeedBurner's old feedproxy.google.com aliases now 404; the same
+            // path is still served from feeds.feedburner.com.
+            if let Some(alias) = feedburner_alias(&start) {
+                if let Ok(discovered) = discover_direct(http, &alias).await {
+                    return Ok(discovered);
+                }
+            }
+
+            match super::indirect::search(http, &start).await {
+                Some(discovered) => Ok(discovered),
+                None => Err(error),
+            }
+        }
     }
 }
 
@@ -76,6 +86,17 @@ fn feed_from(feed_url: String, feed: ParsedFeed) -> Discovered {
         provider: FeedProvider::Direct,
         feed,
     }
+}
+
+fn feedburner_alias(site: &Url) -> Option<Url> {
+    if site.host_str()? != "feedproxy.google.com" {
+        return None;
+    }
+
+    let mut alias = Url::parse("https://feeds.feedburner.com").ok()?;
+    alias.set_path(site.path());
+    alias.set_query(site.query());
+    Some(alias)
 }
 
 pub fn normalize_url(input: &str) -> AppResult<Url> {
@@ -239,6 +260,33 @@ mod tests {
     fn normalizes_bare_hosts() {
         let url = normalize_url("example.com/blog").unwrap();
         assert_eq!(url.as_str(), "https://example.com/blog");
+    }
+
+    #[tokio::test]
+    async fn retries_feedburner_alias_for_feedproxy_urls() {
+        let client = FakeClient::new()
+            .route("http://feedproxy.google.com/TechCrunch", 404, "not found")
+            .feed("https://feeds.feedburner.com/TechCrunch", RSS);
+
+        let discovered = discover(&client, "http://feedproxy.google.com/TechCrunch")
+            .await
+            .unwrap();
+
+        assert_eq!(
+            discovered.feed_url,
+            "https://feeds.feedburner.com/TechCrunch"
+        );
+        assert_eq!(discovered.provider, FeedProvider::Direct);
+    }
+
+    #[test]
+    fn maps_only_feedproxy_hosts_to_feedburner() {
+        let feedproxy = Url::parse("http://feedproxy.google.com/TechCrunch?ref=1").unwrap();
+        assert_eq!(
+            feedburner_alias(&feedproxy).unwrap().as_str(),
+            "https://feeds.feedburner.com/TechCrunch?ref=1"
+        );
+        assert!(feedburner_alias(&Url::parse("https://example.com/TechCrunch").unwrap()).is_none());
     }
 
     #[test]
