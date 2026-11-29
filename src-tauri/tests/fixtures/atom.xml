@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Atom Site</title>
+  <link href="https://atom.example.com/" rel="alternate" type="text/html"/>
+  <id>urn:feed:atom</id>
+  <updated>2024-10-02T11:00:00Z</updated>
+  <entry>
+    <id>urn:a1</id>
+    <title>Atom post</title>
+    <link href="/a1" rel="alternate" type="text/html"/>
+    <updated>2024-10-02T10:00:00Z</updated>
+    <content type="html"><![CDATA[<p>Body <img src="/a1.png" alt="cover"></p>]]></content>
+  </entry>
+</feed>

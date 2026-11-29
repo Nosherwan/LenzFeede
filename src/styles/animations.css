@@ -1,0 +1,103 @@
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes slide-in {
+  from {
+    opacity: 0;
+    transform: translateX(36px);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.card {
+  animation: fade-up 240ms ease-out backwards;
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+.modal-backdrop,
+.reader-overlay {
+  animation: fade-in 160ms ease-out;
+}
+
+.modal,
+.share-menu {
+  animation: scale-in 180ms ease-out;
+}
+
+.reader {
+  animation: slide-in 260ms ease-out;
+}
+
+.spinner {
+  animation: spin 900ms linear infinite;
+}
+
+.skeleton-card__image,
+.skeleton-card__line {
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+body,
+.sidebar,
+.topbar,
+.card,
+.modal,
+.reader,
+.nav-item,
+.button {
+  transition-property: background-color, border-color, color, transform, box-shadow;
+  transition-duration: 220ms;
+  transition-timing-function: ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .card:hover {
+    transform: none;
+  }
+}

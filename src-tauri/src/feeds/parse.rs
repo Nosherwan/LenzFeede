@@ -1,0 +1,338 @@
+use feed_rs::model::{Entry, Link};
+use reqwest::Url;
+use scraper::{Html, Selector};
+
+use crate::error::{AppError, AppResult};
+
+const SUMMARY_LIMIT: usize = 400;
+
+#[derive(Debug, Clone, Default)]
+pub struct ParsedFeed {
+    pub title: Option<String>,
+    pub site_url: Option<String>,
+    pub entries: Vec<ParsedEntry>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ParsedEntry {
+    pub external_id: String,
+    pub title: String,
+    pub link: String,
+    pub summary: String,
+    pub content: String,
+    pub image_url: Option<String>,
+    pub published_at: Option<i64>,
+}
+
+pub fn parse_feed(bytes: &[u8], base_url: &str) -> AppResult<ParsedFeed> {
+    let feed = feed_rs::parser::parse(bytes).map_err(|error| AppError::InvalidFeed(error.to_string()))?;
+    let base = Url::parse(base_url).ok();
+
+    let title = feed
+        .title
+        .as_ref()
+        .map(|text| plain(&text.content))
+        .filter(|title| !title.is_empty());
+
+    let site_url = site_link(&feed.links);
+
+    let entries = feed
+        .entries
+        .iter()
+        .filter_map(|entry| convert_entry(entry, base.as_ref()))
+        .collect();
+
+    Ok(ParsedFeed {
+        title,
+        site_url,
+        entries,
+    })
+}
+
+fn convert_entry(entry: &Entry, base: Option<&Url>) -> Option<ParsedEntry> {
+    let raw_link = preferred_link(&entry.links).unwrap_or_default();
+    let raw_link = if raw_link.trim().is_empty() {
+        entry.id.trim().to_string()
+    } else {
+        raw_link
+    };
+    let link = absolutize(base, &raw_link);
+    if !(link.starts_with("http://") || link.starts_with("https://")) {
+        return None;
+    }
+
+    let external_id = if entry.id.trim().is_empty() {
+        link.clone()
+    } else {
+        entry.id.trim().to_string()
+    };
+
+    let title = entry
+        .title
+        .as_ref()
+        .map(|text| plain(&text.content))
+        .filter(|title| !title.is_empty())
+        .unwrap_or_else(|| "Untitled".to_string());
+
+    let content = entry
+        .content
+        .as_ref()
+        .and_then(|content| content.body.clone())
+        .or_else(|| entry.summary.as_ref().map(|text| text.content.clone()))
+        .unwrap_or_default();
+
+    let summary_html = entry
+        .summary
+        .as_ref()
+        .map(|text| text.content.as_str())
+        .unwrap_or(content.as_str());
+    let summary = truncate(&plain(summary_html), SUMMARY_LIMIT);
+
+    let entry_base = Url::parse(&link).ok().or_else(|| base.cloned());
+    let image_url = media_image(entry)
+        .or_else(|| first_image(&content, entry_base.as_ref()))
+        .or_else(|| first_image(summary_html, entry_base.as_ref()));
+
+    let published_at = entry
+        .published
+        .as_ref()
+        .or(entry.updated.as_ref())
+        .map(|date| date.timestamp().as_millisecond());
+
+    Some(ParsedEntry {
+        external_id,
+        title,
+        link,
+        summary,
+        content,
+        image_url,
+        published_at,
+    })
+}
+
+fn preferred_link(links: &[Link]) -> Option<String> {
+    let html = links.iter().find(|link| {
+        let is_alternate = link
+            .rel
+            .as_deref()
+            .map(|rel| rel == "alternate")
+            .unwrap_or(true);
+        let is_html = link
+            .media_type
+            .as_deref()
+            .map(|kind| kind.starts_with("text/html") || kind == "application/xhtml+xml")
+            .unwrap_or(true);
+        is_alternate && is_html
+    });
+
+    html.or_else(|| {
+        links
+            .iter()
+            .find(|link| link.rel.is_none() || link.rel.as_deref() == Some("alternate"))
+    })
+    .map(|link| link.href.clone())
+}
+
+fn site_link(links: &[Link]) -> Option<String> {
+    preferred_link(links)
+}
+
+fn media_image(entry: &Entry) -> Option<String> {
+    entry
+        .media
+        .iter()
+        .flat_map(|media| media.content.iter())
+        .find(|content| {
+            content.url.is_some()
+                && content
+                    .content_type
+                    .as_ref()
+                    .map(|kind| kind.to_string().starts_with("image/"))
+                    .unwrap_or(false)
+        })
+        .and_then(|content| content.url.as_ref())
+        .map(|url| url.to_string())
+}
+
+/// Parse the first usable `<img src>` out of an HTML fragment.
+pub fn first_image(html: &str, base: Option<&Url>) -> Option<String> {
+    if html.is_empty() {
+        return None;
+    }
+    let document = Html::parse_document(html);
+    let selector = Selector::parse("img[src]").ok()?;
+
+    document.select(&selector).find_map(|element| {
+        let src = element.value().attr("src")?.trim();
+        if src.is_empty() || src.starts_with("data:") {
+            return None;
+        }
+        Some(absolutize(base, src))
+    })
+}
+
+/// Open Graph image of an article page, used lazily for image-less cards.
+pub fn og_image(html: &str, base_url: &str) -> Option<String> {
+    let document = Html::parse_document(html);
+    let selector = Selector::parse("meta[property='og:image'], meta[name='og:image']").ok()?;
+    let base = Url::parse(base_url).ok();
+
+    document.select(&selector).find_map(|element| {
+        let content = element.value().attr("content")?.trim();
+        if content.is_empty() {
+            None
+        } else {
+            Some(absolutize(base.as_ref(), content))
+        }
+    })
+}
+
+/// Convert feed markup to single-line plain text.
+pub fn plain(html: &str) -> String {
+    if !html.contains('<') {
+        return collapse(html);
+    }
+
+    let document = Html::parse_document(html);
+    let text = document
+        .root_element()
+        .text()
+        .collect::<Vec<_>>()
+        .join(" ");
+    collapse(&text)
+}
+
+fn collapse(text: &str) -> String {
+    text.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+fn truncate(text: &str, limit: usize) -> String {
+    let mut out: String = text.chars().take(limit).collect();
+    if text.chars().count() > limit {
+        out.push('…');
+    }
+    out
+}
+
+fn absolutize(base: Option<&Url>, href: &str) -> String {
+    let href = href.trim();
+    match base {
+        Some(base) => base
+            .join(href)
+            .map(|url| url.to_string())
+            .unwrap_or_else(|_| href.to_string()),
+        None => href.to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const RSS: &str = include_str!("../../tests/fixtures/rss.xml");
+    const ATOM: &str = include_str!("../../tests/fixtures/atom.xml");
+    const JSON_FEED: &str = include_str!("../../tests/fixtures/jsonfeed.json");
+
+    #[test]
+    fn parses_rss_entries_and_prefers_media_images() {
+        let feed = parse_feed(RSS.as_bytes(), "https://example.com/feed.xml").unwrap();
+
+        assert_eq!(feed.title.as_deref(), Some("Example Blog"));
+        assert_eq!(feed.site_url.as_deref(), Some("https://example.com/"));
+        assert_eq!(feed.entries.len(), 4);
+
+        let first = &feed.entries[0];
+        assert_eq!(first.title, "First & Best");
+        assert_eq!(first.link, "https://example.com/first");
+        assert_eq!(first.external_id, "post-1");
+        assert_eq!(first.summary, "Hello world summary");
+        assert_eq!(
+            first.image_url.as_deref(),
+            Some("https://cdn.example.com/cover.jpg")
+        );
+        assert!(first.published_at.unwrap() > 0);
+    }
+
+    #[test]
+    fn falls_back_to_first_content_image() {
+        let feed = parse_feed(RSS.as_bytes(), "https://example.com/feed.xml").unwrap();
+        assert_eq!(
+            feed.entries[1].image_url.as_deref(),
+            Some("https://cdn.example.com/two.jpg")
+        );
+    }
+
+    #[test]
+    fn ignores_audio_enclosures_and_handles_relative_images() {
+        let feed = parse_feed(RSS.as_bytes(), "https://example.com/feed.xml").unwrap();
+        assert_eq!(feed.entries[2].image_url, None);
+        assert_eq!(
+            feed.entries[3].image_url.as_deref(),
+            Some("https://example.com/images/four.jpg")
+        );
+    }
+
+    #[test]
+    fn parses_atom_and_resolves_relative_links() {
+        let feed = parse_feed(ATOM.as_bytes(), "https://atom.example.com/feed.xml").unwrap();
+
+        assert_eq!(feed.title.as_deref(), Some("Atom Site"));
+        let entry = &feed.entries[0];
+        assert_eq!(entry.title, "Atom post");
+        assert_eq!(entry.link, "https://atom.example.com/a1");
+        assert_eq!(
+            entry.image_url.as_deref(),
+            Some("https://atom.example.com/a1.png")
+        );
+    }
+
+    #[test]
+    fn parses_json_feed() {
+        let feed = parse_feed(JSON_FEED.as_bytes(), "https://json.example.com/feed.json").unwrap();
+
+        assert_eq!(feed.title.as_deref(), Some("JSON Feed"));
+        let entry = &feed.entries[0];
+        assert_eq!(entry.title, "JSON one");
+        assert_eq!(entry.link, "https://json.example.com/j1");
+        assert!(entry.published_at.unwrap() > 0);
+    }
+
+    #[test]
+    fn strips_html_and_collapses_whitespace() {
+        let text = plain("<p>Hello   <b>world</b></p>\n<p>Again</p>");
+        assert_eq!(text, "Hello world Again");
+        assert_eq!(plain("  plain\n text "), "plain text");
+    }
+
+    #[test]
+    fn extracts_og_image_and_resolves_it() {
+        let html = r#"<html><head><meta property="og:image" content="/cover.png"></head></html>"#;
+        assert_eq!(
+            og_image(html, "https://example.com/post/1").as_deref(),
+            Some("https://example.com/cover.png")
+        );
+        assert_eq!(og_image("<html></html>", "https://example.com"), None);
+    }
+
+    #[test]
+    fn ignores_data_uri_images() {
+        assert_eq!(
+            first_image(r#"<img src="data:image/png;base64,abc">"#, None),
+            None
+        );
+    }
+
+    #[test]
+    fn rejects_malformed_feed() {
+        let error = parse_feed(b"not xml at all", "https://example.com").unwrap_err();
+        assert_eq!(error.kind(), "invalidFeed");
+    }
+
+    #[test]
+    fn truncates_long_summaries() {
+        let html = format!("<p>{}</p>", "word ".repeat(200));
+        let text = truncate(&plain(&html), SUMMARY_LIMIT);
+        assert_eq!(text.chars().count(), SUMMARY_LIMIT + 1);
+        assert!(text.ends_with('…'));
+    }
+}

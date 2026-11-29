@@ -1,0 +1,87 @@
+use std::time::{SystemTime, UNIX_EPOCH};
+
+use tauri::State;
+
+use crate::db::{articles, sources, Db};
+use crate::error::AppResult;
+use crate::feeds::http::{HttpClient, ReqwestClient};
+use crate::feeds::{discover, fetch, parse, preview};
+use crate::models::{Article, ArticleQuery, Preview, RefreshReport, Source};
+
+pub struct AppState {
+    pub db: Db,
+    pub http: ReqwestClient,
+}
+
+fn now_ms() -> i64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_millis() as i64)
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+pub async fn preview_source(state: State<'_, AppState>, url: String) -> AppResult<Preview> {
+    preview::preview(&state.http, &url).await
+}
+
+#[tauri::command]
+pub async fn add_source(state: State<'_, AppState>, url: String) -> AppResult<Source> {
+    let discovered = discover::discover(&state.http, &url).await?;
+    fetch::store_source(&state.db, discovered, now_ms())
+}
+
+#[tauri::command]
+pub fn get_sources(state: State<'_, AppState>) -> AppResult<Vec<Source>> {
+    state.db.with(|conn| sources::list(conn))
+}
+
+#[tauri::command]
+pub fn remove_source(state: State<'_, AppState>, id: i64) -> AppResult<()> {
+    state.db.with(|conn| sources::remove(conn, id))
+}
+
+#[tauri::command]
+pub fn rename_source(state: State<'_, AppState>, id: i64, title: String) -> AppResult<Source> {
+    state.db.with(|conn| sources::rename(conn, id, &title))
+}
+
+#[tauri::command]
+pub fn get_articles(state: State<'_, AppState>, query: ArticleQuery) -> AppResult<Vec<Article>> {
+    state.db.with(|conn| articles::list(conn, &query))
+}
+
+#[tauri::command]
+pub fn get_article(state: State<'_, AppState>, id: i64) -> AppResult<Article> {
+    state
+        .db
+        .with(|conn| articles::get(conn, id))?
+        .ok_or_else(|| crate::error::AppError::NotFound("That article no longer exists.".to_string()))
+}
+
+#[tauri::command]
+pub fn mark_read(state: State<'_, AppState>, id: i64) -> AppResult<()> {
+    state.db.with(|conn| articles::mark_read(conn, id))
+}
+
+#[tauri::command]
+pub fn set_starred(state: State<'_, AppState>, id: i64, starred: bool) -> AppResult<()> {
+    state.db.with(|conn| articles::set_starred(conn, id, starred))
+}
+
+#[tauri::command]
+pub async fn refresh(state: State<'_, AppState>) -> AppResult<RefreshReport> {
+    let source_list = state.db.with(|conn| sources::list(conn))?;
+    let fetched = fetch::refresh_all(&state.http, &source_list).await;
+    fetch::apply(&state.db, fetched, now_ms())
+}
+
+/// Lazy fallback for cards whose feed carries no image.
+#[tauri::command]
+pub async fn og_image(state: State<'_, AppState>, url: String) -> AppResult<Option<String>> {
+    let response = state.http.get(&url).await?;
+    if !(200..=299).contains(&response.status) {
+        return Ok(None);
+    }
+    Ok(parse::og_image(&response.body, &response.final_url))
+}

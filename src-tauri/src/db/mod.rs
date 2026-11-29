@@ -1,0 +1,179 @@
+pub mod articles;
+pub mod migrations;
+pub mod sources;
+
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+use rusqlite::Connection;
+
+use crate::error::{AppError, AppResult};
+
+/// Shared SQLite handle. A single connection behind a mutex is plenty for a
+/// local reader and keeps write ordering trivial.
+#[derive(Clone)]
+pub struct Db {
+    conn: Arc<Mutex<Connection>>,
+}
+
+impl Db {
+    pub fn open(path: &Path) -> AppResult<Self> {
+        let mut conn = Connection::open(path).map_err(AppError::db)?;
+        Self::prepare(&mut conn)?;
+        Ok(Self {
+            conn: Arc::new(Mutex::new(conn)),
+        })
+    }
+
+    #[cfg(test)]
+    pub fn in_memory() -> Self {
+        let mut conn = Connection::open_in_memory().expect("open in-memory database");
+        Self::prepare(&mut conn).expect("migrate in-memory database");
+        Self {
+            conn: Arc::new(Mutex::new(conn)),
+        }
+    }
+
+    fn prepare(conn: &mut Connection) -> AppResult<()> {
+        conn.pragma_update(None, "foreign_keys", "ON")?;
+        migrations::migrate(conn)
+    }
+
+    pub fn with<T>(&self, f: impl FnOnce(&mut Connection) -> AppResult<T>) -> AppResult<T> {
+        let mut guard = self
+            .conn
+            .lock()
+            .map_err(|_| AppError::db("database lock poisoned"))?;
+        f(&mut guard)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::feeds::parse::ParsedEntry;
+
+    fn entry(guid: &str) -> ParsedEntry {
+        ParsedEntry {
+            external_id: guid.to_string(),
+            title: format!("Post {guid}"),
+            link: format!("https://example.com/{guid}"),
+            summary: "Short".to_string(),
+            content: "<p>Hello</p>".to_string(),
+            image_url: None,
+            published_at: Some(1_700_000_000_000),
+        }
+    }
+
+    #[test]
+    fn migrations_are_idempotent() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        migrations::migrate(&mut conn).unwrap();
+        migrations::migrate(&mut conn).unwrap();
+        let version: i64 = conn
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .unwrap();
+        assert_eq!(version, 2);
+    }
+
+    #[test]
+    fn refetch_deduplicates_and_preserves_flags() {
+        let db = Db::in_memory();
+        let discovered = crate::feeds::discover::Discovered {
+            feed_url: "https://example.com/feed".to_string(),
+            title: Some("Example".to_string()),
+            site_url: None,
+            provider: crate::models::FeedProvider::Direct,
+            feed: crate::feeds::parse::ParsedFeed {
+                title: Some("Example".to_string()),
+                site_url: None,
+                entries: vec![entry("a"), entry("b")],
+            },
+        };
+        let source = crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+
+        db.with(|conn| articles::mark_read(conn, 1)).unwrap();
+        db.with(|conn| articles::set_starred(conn, 2, true)).unwrap();
+
+        db.with(|conn| articles::upsert_many(conn, source.id, &[entry("a"), entry("b")], 2))
+            .unwrap();
+
+        db.with(|conn| {
+            let all = articles::list(
+                conn,
+                &crate::models::ArticleQuery {
+                    source_id: None,
+                    filter: None,
+                },
+            )?;
+            assert_eq!(all.len(), 2);
+            let a = all.iter().find(|article| article.title == "Post a").unwrap();
+            let b = all.iter().find(|article| article.title == "Post b").unwrap();
+            assert_eq!(a.id, 1);
+            assert!(a.read);
+            assert!(b.starred);
+            Ok(())
+        })
+        .unwrap();
+    }
+
+    #[test]
+    fn unread_count_tracks_read_state_and_delete_cascades() {
+        let db = Db::in_memory();
+        let discovered = crate::feeds::discover::Discovered {
+            feed_url: "https://example.com/feed".to_string(),
+            title: Some("Example".to_string()),
+            site_url: None,
+            provider: crate::models::FeedProvider::Direct,
+            feed: crate::feeds::parse::ParsedFeed {
+                title: None,
+                site_url: None,
+                entries: vec![entry("a"), entry("b"), entry("c")],
+            },
+        };
+        let source = crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+        assert_eq!(source.unread_count, 3);
+
+        db.with(|conn| articles::mark_read(conn, 1)).unwrap();
+        let sources = db.with(|conn| sources::list(conn)).unwrap();
+        assert_eq!(sources[0].unread_count, 2);
+
+        db.with(|conn| sources::remove(conn, source.id)).unwrap();
+        let remaining = db
+            .with(|conn| {
+                Ok(conn.query_row("SELECT COUNT(*) FROM articles", [], |row| {
+                    row.get::<_, i64>(0)
+                })?)
+            })
+            .unwrap();
+        assert_eq!(remaining, 0);
+    }
+    #[test]
+    fn stores_provider_and_surfaces_it_on_articles() {
+        let db = Db::in_memory();
+        let discovered = crate::feeds::discover::Discovered {
+            feed_url: "https://news.google.com/rss/search?q=site%3Aexample.com".to_string(),
+            title: Some("example.com".to_string()),
+            site_url: Some("https://example.com".to_string()),
+            provider: crate::models::FeedProvider::Google,
+            feed: crate::feeds::parse::ParsedFeed {
+                title: None,
+                site_url: None,
+                entries: vec![entry("g1")],
+            },
+        };
+
+        let source = crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+        assert_eq!(source.provider, crate::models::FeedProvider::Google);
+
+        let articles = db
+            .with(|conn| articles::list(conn, &crate::models::ArticleQuery::default()))
+            .unwrap();
+
+        assert_eq!(articles.len(), 1);
+        assert_eq!(
+            articles[0].source_provider,
+            crate::models::FeedProvider::Google
+        );
+    }
+}

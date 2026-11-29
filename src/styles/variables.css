@@ -1,0 +1,148 @@
+:root {
+  --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --radius-card: 16px;
+  --sidebar-width: 264px;
+
+  --swatch-teal: #14b8a6;
+  --swatch-blue: #3b82f6;
+  --swatch-indigo: #6366f1;
+  --swatch-violet: #8b5cf6;
+  --swatch-rose: #ec4899;
+  --swatch-red: #ef4444;
+  --swatch-orange: #f97316;
+  --swatch-green: #22c55e;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f7f4ee;
+  --bg-elevated: #f0ebe2;
+  --surface: #fffdf8;
+  --surface-muted: #ece6da;
+  --fg: #20201d;
+  --muted: #6f6a60;
+  --border: #e0d9cc;
+
+  --accent: #0f766e;
+  --accent-strong: #115e59;
+  --accent-contrast: #f2fbf9;
+  --star: var(--accent-strong);
+  --danger: #b3261e;
+
+  --overlay: rgba(32, 26, 20, 0.4);
+  --skeleton: #e7e1d5;
+  --shadow-card: 0 1px 2px rgba(32, 30, 26, 0.06), 0 8px 24px rgba(32, 30, 26, 0.06);
+  --shadow-lift: 0 14px 36px rgba(32, 30, 26, 0.16);
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #131210;
+  --bg-elevated: #191714;
+  --surface: #1e1c18;
+  --surface-muted: #2a2621;
+  --fg: #f2ece0;
+  --muted: #a79d8e;
+  --border: #332e27;
+
+  --accent: #2dd4bf;
+  --accent-strong: #5eead4;
+  --accent-contrast: #04211d;
+  --star: var(--accent-strong);
+  --danger: #ff8a80;
+
+  --overlay: rgba(0, 0, 0, 0.62);
+  --skeleton: #26221d;
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.5), 0 10px 28px rgba(0, 0, 0, 0.32);
+  --shadow-lift: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+/* Accent palettes. Each has a light and dark variant with its own contrast
+   colour so buttons stay readable in both themes. */
+
+[data-theme="light"][data-accent="blue"] {
+  --accent: #1d4ed8;
+  --accent-strong: #1e40af;
+  --accent-contrast: #eff6ff;
+}
+
+[data-theme="dark"][data-accent="blue"] {
+  --accent: #60a5fa;
+  --accent-strong: #93c5fd;
+  --accent-contrast: #071018;
+}
+
+[data-theme="light"][data-accent="indigo"] {
+  --accent: #4338ca;
+  --accent-strong: #3730a3;
+  --accent-contrast: #eef2ff;
+}
+
+[data-theme="dark"][data-accent="indigo"] {
+  --accent: #818cf8;
+  --accent-strong: #a5b4fc;
+  --accent-contrast: #0b0d20;
+}
+
+[data-theme="light"][data-accent="violet"] {
+  --accent: #6d28d9;
+  --accent-strong: #5b21b6;
+  --accent-contrast: #f5f3ff;
+}
+
+[data-theme="dark"][data-accent="violet"] {
+  --accent: #a78bfa;
+  --accent-strong: #c4b5fd;
+  --accent-contrast: #120a24;
+}
+
+[data-theme="light"][data-accent="rose"] {
+  --accent: #be185d;
+  --accent-strong: #9d174d;
+  --accent-contrast: #fff1f6;
+}
+
+[data-theme="dark"][data-accent="rose"] {
+  --accent: #f472b6;
+  --accent-strong: #f9a8d4;
+  --accent-contrast: #240811;
+}
+
+[data-theme="light"][data-accent="red"] {
+  --accent: #b91c1c;
+  --accent-strong: #991b1b;
+  --accent-contrast: #fef2f2;
+}
+
+[data-theme="dark"][data-accent="red"] {
+  --accent: #f87171;
+  --accent-strong: #fca5a5;
+  --accent-contrast: #220808;
+}
+
+[data-theme="light"][data-accent="orange"] {
+  --accent: #c2410c;
+  --accent-strong: #9a3412;
+  --accent-contrast: #fff7ed;
+}
+
+[data-theme="dark"][data-accent="orange"] {
+  --accent: #fb923c;
+  --accent-strong: #fdba74;
+  --accent-contrast: #241006;
+}
+
+[data-theme="light"][data-accent="green"] {
+  --accent: #15803d;
+  --accent-strong: #166534;
+  --accent-contrast: #f0fdf4;
+}
+
+[data-theme="dark"][data-accent="green"] {
+  --accent: #4ade80;
+  --accent-strong: #86efac;
+  --accent-contrast: #06170c;
+}
