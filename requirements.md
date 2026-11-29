@@ -45,6 +45,7 @@ The baseline above is not frozen. These additions are part of the app and are te
 
 - **Indirect feeds.** If direct discovery fails (no feed, blocked by bot protection, HTTP error, timeout), try Google News RSS (`site:<host>`) then Bing News RSS. Persist the provider (`direct`, `google`, `bing`) and show a link icon plus "via Google News"/"via Bing News" in the preview, sidebar, top bar, cards, and reader. Only the site host is sent to the index; direct feeds always win.
 - **FeedBurner aliases.** A `feedproxy.google.com` URL that 404s is retried as `https://feeds.feedburner.com/<path>` before probing origin paths and falling back to search indexes.
+- **Popular feeds.** Sidebar “Popular feeds” opens a live top-100 picker sourced from Feeder’s public ranking page. The backend parses the ranking table (rank, name, site host, feed URL, icon) on each open; the modal supports search, one-click add, duplicate detection, per-feed errors, retry, and a link to the source page. No ranking data is stored locally beyond the sources the user adds.
 - **Origin probes on failure.** When the supplied page cannot be fetched or returns a non-2xx status, the five common feed paths are probed at the origin root concurrently (4 s timeout each), so a dead page or article URL does not skip well-known feeds. Runs before Google/Bing search.
 - **Search-index images.** Read Bing News `<News:Image>` as an image fallback.
 - **Preview images.** When the three preview entries carry no image, fetch `og:image` from their article pages concurrently (maximum three requests).
@@ -80,7 +81,7 @@ src-tauri/src/
   models.rs            shared structs (Source, Article, Preview)
   error.rs             one AppError type, serializable to the frontend
   db/                  connection, migrations, repository functions
-  feeds/               discover.rs, fetch.rs, parse.rs, preview.rs
+  feeds/               discover.rs, fetch.rs, parse.rs, popular.rs, preview.rs
 src/
   lib/api.ts           the ONLY place that calls `invoke`; typed wrappers
   lib/shareTargets.ts  share targets as data: { id, label, urlTemplate }
@@ -139,6 +140,7 @@ AI features, summaries, recommendations, cloud sync, user accounts, notification
 - [ ] Each source shows a favicon (or initial fallback), can be marked fully read, and can be dragged to reorder persistently
 - [ ] Each card can be toggled read/unread without opening the reader
 - [ ] Read filter lists read articles, and Hide-read in All persists across restarts
+- [ ] Popular feeds opens a live top-100 list, filters by name/site, and adds a feed without leaving the modal
 - [ ] The sidebar can be resized, and the width survives a restart
 - [ ] Data persists across restarts; app works offline with cached articles
 - [ ] Code follows the specified structure; `invoke` is only called from `lib/api.ts`

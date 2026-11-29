@@ -29,6 +29,17 @@ impl FeedProvider {
     }
 }
 
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PopularFeed {
+    pub rank: u32,
+    pub title: String,
+    pub host: String,
+    pub feed_url: String,
+    pub site_url: Option<String>,
+    pub icon_url: Option<String>,
+}
+
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Source {

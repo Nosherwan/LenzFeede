@@ -27,6 +27,15 @@ export interface Article {
   starred: boolean;
 }
 
+export interface PopularFeed {
+  rank: number;
+  title: string;
+  host: string;
+  feedUrl: string;
+  siteUrl: string | null;
+  iconUrl: string | null;
+}
+
 export interface PreviewArticle {
   title: string;
   imageUrl: string | null;
@@ -86,6 +95,10 @@ export function previewSource(url: string): Promise<Preview> {
 
 export function addSource(url: string): Promise<Source> {
   return invoke<Source>("add_source", { url });
+}
+
+export function getPopularFeeds(): Promise<PopularFeed[]> {
+  return invoke<PopularFeed[]>("popular_feeds");
 }
 
 export function getSources(): Promise<Source[]> {

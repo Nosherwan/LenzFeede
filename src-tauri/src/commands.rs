@@ -6,7 +6,7 @@ use crate::db::{articles, sources, Db};
 use crate::error::AppResult;
 use crate::feeds::http::{HttpClient, ReqwestClient};
 use crate::feeds::{discover, fetch, parse, preview};
-use crate::models::{Article, ArticleQuery, Preview, RefreshReport, Source};
+use crate::models::{Article, ArticleQuery, PopularFeed, Preview, RefreshReport, Source};
 
 pub struct AppState {
     pub db: Db,
@@ -29,6 +29,11 @@ pub async fn preview_source(state: State<'_, AppState>, url: String) -> AppResul
 pub async fn add_source(state: State<'_, AppState>, url: String) -> AppResult<Source> {
     let discovered = discover::discover(&state.http, &url).await?;
     fetch::store_source(&state.db, discovered, now_ms())
+}
+
+#[tauri::command]
+pub async fn popular_feeds(state: State<'_, AppState>) -> AppResult<Vec<PopularFeed>> {
+    crate::feeds::popular::fetch_popular(&state.http).await
 }
 
 #[tauri::command]

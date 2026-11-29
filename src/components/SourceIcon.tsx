@@ -23,22 +23,25 @@ export function duckduckgoFaviconUrl(
 
 interface Props {
   source: Pick<Source, "title" | "siteUrl" | "feedUrl">;
+  iconUrl?: string | null;
+  className?: string;
 }
 
-export default function SourceIcon({ source }: Props) {
+export default function SourceIcon({ source, iconUrl = null, className }: Props) {
   const [attempt, setAttempt] = useState(0);
-  const candidates = [faviconUrl(source), duckduckgoFaviconUrl(source)].filter(
+  const candidates = [iconUrl ?? faviconUrl(source), duckduckgoFaviconUrl(source)].filter(
     (url): url is string => url !== null,
   );
   const src = candidates[attempt] ?? null;
+  const classes = ["source-icon", className].filter(Boolean).join(" ");
 
   useEffect(() => {
     setAttempt(0);
-  }, [source.feedUrl]);
+  }, [source.feedUrl, iconUrl]);
 
   if (src === null) {
     return (
-      <span className="source-icon source-icon--letter" aria-hidden="true">
+      <span className={`${classes} source-icon--letter`} aria-hidden="true">
         {source.title.slice(0, 1).toUpperCase()}
       </span>
     );
@@ -46,7 +49,7 @@ export default function SourceIcon({ source }: Props) {
 
   return (
     <img
-      className="source-icon"
+      className={classes}
       src={src}
       alt=""
       width={16}

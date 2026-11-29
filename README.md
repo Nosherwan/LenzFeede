@@ -1,7 +1,7 @@
 # News Aggregator
 
-A personal, local-only desktop news reader. Enter a website address, the app finds its feed,
-and articles show up in a magazine-style layout. Built with Tauri v2, React, and TypeScript.
+A personal, local-only desktop news reader. Enter a website address or browse the live
+popular-feed ranking, the app finds each feed, and articles show up in a magazine-style layout. Built with Tauri v2, React, and TypeScript.
 
 ## Prerequisites
 

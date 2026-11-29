@@ -25,6 +25,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::preview_source,
             commands::add_source,
+            commands::popular_feeds,
             commands::get_sources,
             commands::remove_source,
             commands::rename_source,

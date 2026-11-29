@@ -14,6 +14,7 @@ interface Props {
   onSelectSource: (id: number | null) => void;
   onSelectFilter: (filter: ArticleFilter) => void;
   onAdd: () => void;
+  onExplorePopular: () => void;
   onRefresh: () => void;
   onRemove: (id: number) => void;
   onRename: (id: number, title: string) => void;
@@ -41,6 +42,7 @@ export default function SourceSidebar({
   onSelectSource,
   onSelectFilter,
   onAdd,
+  onExplorePopular,
   onRefresh,
   onRemove,
   onRename,
@@ -120,6 +122,19 @@ export default function SourceSidebar({
           </button>
         ))}
       </nav>
+
+      <button type="button" className="sidebar__explore" onClick={onExplorePopular}>
+        <span className="sidebar__explore-icon" aria-hidden="true">
+          ✦
+        </span>
+        <span className="sidebar__explore-copy">
+          <span className="sidebar__explore-title">Popular feeds</span>
+          <span className="sidebar__explore-hint">Top 100 from Feeder</span>
+        </span>
+        <span className="sidebar__explore-arrow" aria-hidden="true">
+          →
+        </span>
+      </button>
 
       <section className="sidebar__section">
         <header className="sidebar__section-head">

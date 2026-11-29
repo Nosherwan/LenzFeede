@@ -13,6 +13,7 @@ function renderSidebar(onClearData = vi.fn()) {
       onSelectSource={vi.fn()}
       onSelectFilter={vi.fn()}
       onAdd={vi.fn()}
+      onExplorePopular={vi.fn()}
       onRefresh={vi.fn()}
       onRemove={vi.fn()}
       onRename={vi.fn()}
@@ -52,6 +53,7 @@ describe("SourceSidebar actions", () => {
         onSelectSource={vi.fn()}
         onSelectFilter={vi.fn()}
         onAdd={vi.fn()}
+        onExplorePopular={vi.fn()}
         onRefresh={vi.fn()}
         onRemove={vi.fn()}
         onRename={vi.fn()}
@@ -108,6 +110,7 @@ describe("SourceSidebar data reset", () => {
         onSelectSource={vi.fn()}
         onSelectFilter={vi.fn()}
         onAdd={vi.fn()}
+        onExplorePopular={vi.fn()}
         onRefresh={vi.fn()}
         onRemove={vi.fn()}
         onRename={vi.fn()}
@@ -153,6 +156,7 @@ describe("SourceSidebar data reset", () => {
         onSelectSource={vi.fn()}
         onSelectFilter={onSelectFilter}
         onAdd={vi.fn()}
+        onExplorePopular={vi.fn()}
         onRefresh={vi.fn()}
         onRemove={vi.fn()}
         onRename={vi.fn()}
@@ -171,5 +175,36 @@ describe("SourceSidebar data reset", () => {
 
     await user.click(screen.getByRole("button", { name: "Read" }));
     expect(onSelectFilter).toHaveBeenCalledWith("read");
+  });
+
+  it("opens the popular feeds picker", async () => {
+    const user = userEvent.setup();
+    const onExplorePopular = vi.fn();
+
+    render(
+      <SourceSidebar
+        sources={[]}
+        selectedId={null}
+        filter="all"
+        refreshing={false}
+        onSelectSource={vi.fn()}
+        onSelectFilter={vi.fn()}
+        onAdd={vi.fn()}
+        onExplorePopular={onExplorePopular}
+        onRefresh={vi.fn()}
+        onRemove={vi.fn()}
+        onRename={vi.fn()}
+        onMarkSourceRead={vi.fn()}
+        onClearData={vi.fn()}
+        refreshMinutes={0}
+        onRefreshMinutesChange={vi.fn()}
+        onReorder={vi.fn()}
+        hideRead={false}
+        onHideReadChange={vi.fn()}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: /Popular feeds/ }));
+    expect(onExplorePopular).toHaveBeenCalled();
   });
 });

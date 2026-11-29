@@ -14,6 +14,16 @@ describe("SourceIcon", () => {
     expect(faviconUrl({ ...source, siteUrl: null })).toBe("https://example.com/favicon.ico");
   });
 
+  it("uses a supplied icon before the derived favicon", () => {
+    const { container } = render(
+      <SourceIcon source={source} iconUrl="https://icons.example.com/source.png" />,
+    );
+
+    expect(container.querySelector("img")?.getAttribute("src")).toBe(
+      "https://icons.example.com/source.png",
+    );
+  });
+
   it("falls back to DuckDuckGo, then to the source initial", () => {
     const { container } = render(<SourceIcon source={source} />);
 

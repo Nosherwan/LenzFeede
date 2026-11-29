@@ -46,6 +46,7 @@ import SourceIcon from "./components/SourceIcon";
 import MagazineGrid from "./features/articles/MagazineGrid";
 import ReaderPanel from "./features/reader/ReaderPanel";
 import AddSourcePanel from "./features/sources/AddSourcePanel";
+import PopularFeedsPanel from "./features/sources/PopularFeedsPanel";
 import SourceSidebar from "./features/sources/SourceSidebar";
 
 const FILTER_LABELS: Record<ArticleFilter, string> = {
@@ -65,6 +66,7 @@ export default function App() {
   const [refreshErrors, setRefreshErrors] = useState<SourceError[]>([]);
   const [banner, setBanner] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
+  const [popularOpen, setPopularOpen] = useState(false);
   const [reader, setReader] = useState<Article | null>(null);
   const [readerLoading, setReaderLoading] = useState(false);
   const [focusedId, setFocusedId] = useState<number | null>(null);
@@ -319,7 +321,7 @@ export default function App() {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      if (addOpen || reader !== null) {
+      if (addOpen || popularOpen || reader !== null) {
         return;
       }
       const target = event.target;
@@ -367,7 +369,7 @@ export default function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [addOpen, articles, focusedId, markArticleRead, openArticle, reader, toggleStar]);
+  }, [addOpen, popularOpen, articles, focusedId, markArticleRead, openArticle, reader, toggleStar]);
 
   useEffect(() => {
     if (focusedId === null) {
@@ -443,6 +445,7 @@ export default function App() {
         onSelectSource={setSelectedSourceId}
         onSelectFilter={setFilter}
         onAdd={() => setAddOpen(true)}
+        onExplorePopular={() => setPopularOpen(true)}
         onRefresh={() => void handleRefresh()}
         onRemove={(id) => void handleRemove(id)}
         onRename={(id, title) => void handleRename(id, title)}
@@ -553,6 +556,14 @@ export default function App() {
       {addOpen && (
         <AddSourcePanel
           onClose={() => setAddOpen(false)}
+          onAdded={(source) => void handleAdded(source)}
+        />
+      )}
+
+      {popularOpen && (
+        <PopularFeedsPanel
+          sources={sources}
+          onClose={() => setPopularOpen(false)}
           onAdded={(source) => void handleAdded(source)}
         />
       )}

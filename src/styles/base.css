@@ -248,6 +248,63 @@ body.sidebar-resizing {
   padding: 6px 4px;
 }
 
+.sidebar__explore {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  text-align: left;
+  transition: border-color 150ms ease-out, box-shadow 150ms ease-out;
+}
+
+.sidebar__explore:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-card);
+}
+
+.sidebar__explore-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-contrast);
+  font-size: 0.82rem;
+}
+
+.sidebar__explore-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.sidebar__explore-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.sidebar__explore-hint {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.68rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sidebar__explore-arrow {
+  flex-shrink: 0;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
 .nav-item {
   display: flex;
   align-items: center;
@@ -923,6 +980,180 @@ body.sidebar-resizing {
   border-radius: 8px;
   background: var(--surface-muted);
   object-fit: cover;
+}
+
+/* ---------- Popular feeds ---------- */
+
+.modal--popular {
+  width: min(740px, 100%);
+  max-height: min(86vh, 780px);
+  gap: 14px;
+  overflow: hidden;
+}
+
+.modal__subtitle {
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.4;
+}
+
+.modal__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.popular__toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.popular__search {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  color: var(--fg);
+  font-size: 0.85rem;
+}
+
+.popular__search::placeholder {
+  color: var(--muted);
+}
+
+.popular__count {
+  flex-shrink: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.popular__list {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 180px;
+  padding-right: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.popular__status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 220px;
+  padding: 24px;
+  color: var(--muted);
+  font-size: 0.84rem;
+  text-align: center;
+}
+
+.popular__status--error {
+  color: var(--fg);
+}
+
+.popular-feed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  transition: background-color 150ms ease-out;
+}
+
+.popular-feed:hover {
+  background: var(--surface-muted);
+}
+
+.popular-feed.is-added {
+  opacity: 0.78;
+}
+
+.popular-feed__rank {
+  flex-shrink: 0;
+  width: 22px;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.popular-feed__icon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+}
+
+.popular-feed__copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.popular-feed__title {
+  overflow: hidden;
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.popular-feed__host {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.72rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.popular-feed__error {
+  color: var(--danger);
+  font-size: 0.7rem;
+  line-height: 1.35;
+}
+
+.popular-feed__add {
+  flex-shrink: 0;
+  min-width: 68px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+}
+
+.popular-feed__add.is-added {
+  border-color: var(--border);
+  background: transparent;
+  box-shadow: none;
+  color: var(--muted);
+}
+
+.popular__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.7rem;
+}
+
+.popular__source-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: inherit;
 }
 
 /* ---------- Share menu ---------- */
