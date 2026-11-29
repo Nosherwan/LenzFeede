@@ -1,4 +1,4 @@
-# News Aggregator
+# LenzFeede
 
 A personal, local-only desktop news reader. Enter a website address or browse the live
 popular-feed ranking, the app finds each feed, and articles show up in a magazine-style layout. Built with Tauri v2, React, and TypeScript.
@@ -40,7 +40,7 @@ SDKROOT=/path/to/MacOSX.sdk npm run tauri build
 
 Outputs:
 
-- `src-tauri/target/release/bundle/macos/News Aggregator.app`
-- `src-tauri/target/release/bundle/dmg/News Aggregator_0.1.0_aarch64.dmg`
+- `src-tauri/target/release/bundle/macos/LenzFeede.app`
+- `src-tauri/target/release/bundle/dmg/LenzFeede_0.1.0_aarch64.dmg`
 
 Frontend-only build: `npm run build`.

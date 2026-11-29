@@ -100,12 +100,21 @@ export default function SourceSidebar({
   return (
     <aside className="sidebar">
       <div className="sidebar__brand">
-        <div>
-          <p className="eyebrow">Local reader</p>
-          <h1>News Aggregator</h1>
+        <div className="sidebar__brand-id">
+          <img
+            className="sidebar__brand-icon"
+            src="/lenzfeede.png"
+            alt=""
+            width={30}
+            height={30}
+          />
+          <div>
+            <p className="eyebrow">Local reader</p>
+            <h1>LenzFeede</h1>
+          </div>
         </div>
         <button type="button" className="button button--primary" onClick={onAdd} aria-label="Add source">
-          + Add
+          +<span className="sidebar__add-label"> Add</span>
         </button>
       </div>
 

@@ -108,21 +108,57 @@ body.sidebar-resizing {
   background: var(--bg-elevated);
   border-right: 1px solid var(--border);
   overflow-y: auto;
+  container-type: inline-size;
+  container-name: sidebar;
 }
 
 .sidebar__brand {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   padding: 0 6px;
 }
 
+.sidebar__brand-id {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.sidebar__brand-id > div {
+  min-width: 0;
+}
+
+.sidebar__brand-icon {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  box-shadow: var(--shadow-card);
+}
+
 .sidebar__brand h1 {
+  overflow: hidden;
   font-family: var(--font-serif);
-  font-size: 1.15rem;
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sidebar__brand .button {
+  flex-shrink: 0;
+  padding: 8px;
+  font-size: 0.8rem;
+}
+
+@container sidebar (max-width: 230px) {
+  .sidebar__add-label {
+    display: none;
+  }
 }
 
 .sidebar__section {
@@ -587,7 +623,7 @@ body.sidebar-resizing {
 
 .card__title {
   font-family: var(--font-serif);
-  font-size: 1.05rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.28;
   letter-spacing: -0.01em;

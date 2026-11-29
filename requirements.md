@@ -1,4 +1,4 @@
-# News Aggregator: Requirements
+# LenzFeede: Requirements
 
 A working baseline, not a frozen specification. Features that make the reader better and stay simple are allowed; keep the layering, offline behaviour, and test rules below intact, and document additions in "Implemented extensions".
 

@@ -6,7 +6,7 @@ use reqwest::redirect::Policy;
 
 use crate::error::{AppError, AppResult};
 
-pub const USER_AGENT: &str = "news-aggregator/0.1 (personal feed reader)";
+pub const USER_AGENT: &str = "LenzFeede/0.1 (personal feed reader)";
 pub const TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Debug, Clone)]
