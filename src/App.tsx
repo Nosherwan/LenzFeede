@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 import {
   clearData,
   getArticle,
@@ -21,9 +28,15 @@ import {
 } from "./lib/api";
 import { openExternal } from "./lib/open";
 import {
+  clampSidebarWidth,
   clearPreferences,
+  DEFAULT_SIDEBAR_WIDTH,
   getRefreshMinutes,
+  getSidebarWidth,
+  MAX_SIDEBAR_WIDTH,
+  MIN_SIDEBAR_WIDTH,
   saveRefreshMinutes,
+  saveSidebarWidth,
   type RefreshMinutes,
 } from "./lib/preferences";
 import ProviderBadge from "./components/ProviderBadge";
@@ -53,6 +66,10 @@ export default function App() {
   const [readerLoading, setReaderLoading] = useState(false);
   const [focusedId, setFocusedId] = useState<number | null>(null);
   const [refreshMinutes, setRefreshMinutes] = useState<RefreshMinutes>(() => getRefreshMinutes());
+  const [sidebarWidth, setSidebarWidth] = useState(() => getSidebarWidth());
+  const [resizingSidebar, setResizingSidebar] = useState(false);
+  const resizeOrigin = useRef({ x: 0, width: 0 });
+  const sidebarWidthRef = useRef(sidebarWidth);
   const bootstrapped = useRef(false);
 
   const loadSources = useCallback(async () => {
@@ -354,12 +371,63 @@ export default function App() {
       ?.scrollIntoView({ block: "nearest" });
   }, [focusedId]);
 
+  useEffect(() => {
+    sidebarWidthRef.current = sidebarWidth;
+  }, [sidebarWidth]);
+
+  useEffect(() => () => document.body.classList.remove("sidebar-resizing"), []);
+
+  const beginSidebarResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    event.currentTarget.setPointerCapture(event.pointerId);
+    resizeOrigin.current = { x: event.clientX, width: sidebarWidth };
+    setResizingSidebar(true);
+    document.body.classList.add("sidebar-resizing");
+  };
+
+  const moveSidebarResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!resizingSidebar) {
+      return;
+    }
+    const next = clampSidebarWidth(
+      resizeOrigin.current.width + event.clientX - resizeOrigin.current.x,
+    );
+    sidebarWidthRef.current = next;
+    setSidebarWidth(next);
+  };
+
+  const endSidebarResize = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!resizingSidebar) {
+      return;
+    }
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    setResizingSidebar(false);
+    document.body.classList.remove("sidebar-resizing");
+    saveSidebarWidth(sidebarWidthRef.current);
+  };
+
+  const nudgeSidebar = (delta: number) => {
+    const next = clampSidebarWidth(sidebarWidth + delta);
+    setSidebarWidth(next);
+    saveSidebarWidth(next);
+  };
+
+  const resetSidebarWidth = () => {
+    setSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+    saveSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+  };
+
   const totalUnread = sources.reduce((total, source) => total + source.unreadCount, 0);
 
   const selectedSource = sources.find((source) => source.id === selectedSourceId) ?? null;
 
   return (
-    <div className="app">
+    <div
+      className="app"
+      style={{ "--sidebar-width": `${sidebarWidth}px` } as CSSProperties}
+    >
       <SourceSidebar
         sources={sources}
         selectedId={selectedSourceId}
@@ -379,6 +447,32 @@ export default function App() {
           setRefreshMinutes(minutes);
           saveRefreshMinutes(minutes);
         }}
+      />
+
+      <div
+        className={`sidebar-resizer${resizingSidebar ? " is-resizing" : ""}`}
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize sidebar"
+        aria-valuemin={MIN_SIDEBAR_WIDTH}
+        aria-valuemax={MAX_SIDEBAR_WIDTH}
+        aria-valuenow={sidebarWidth}
+        tabIndex={0}
+        title="Drag to resize; double-click to reset"
+        onPointerDown={beginSidebarResize}
+        onPointerMove={moveSidebarResize}
+        onPointerUp={endSidebarResize}
+        onPointerCancel={endSidebarResize}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft") {
+            event.preventDefault();
+            nudgeSidebar(-16);
+          } else if (event.key === "ArrowRight") {
+            event.preventDefault();
+            nudgeSidebar(16);
+          }
+        }}
+        onDoubleClick={resetSidebarWidth}
       />
 
       <main className="main">

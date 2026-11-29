@@ -23,7 +23,7 @@ A personal, local-only desktop news reader built with **Tauri v2**. The user ent
    - otherwise try `/feed`, `/rss`, `/atom.xml`, `/feed.xml`, `/rss.xml`
    - if nothing is found, show a clear error
    - **Preview before saving**: after the address is entered, show a preview panel with a loading state, then either the result or an error. Success shows site title, discovered feed URL, and the 3 latest article titles (with images if available, including an `og:image` fallback), plus an "Add" button. Failure shows the reason (invalid URL, unreachable, timeout, HTTP status, no feed found) and a "Retry" button. Nothing is saved until the user confirms with "Add". Implement as a backend command `preview_source(url)` that does not touch the database.
-2. **Manage sources**: sidebar lists sources with unread count and a favicon; drag rows to reorder them (persisted); allow remove, rename, and mark all of a source's articles read. Selecting "All" shows a merged feed sorted by date (newest first).
+2. **Manage sources**: sidebar lists sources with unread count and a favicon; drag rows to reorder them and drag the sidebar edge to resize it (both persisted); allow remove, rename, and mark all of a source's articles read. Selecting "All" shows a merged feed sorted by date (newest first).
 3. **Fetch**: all fetching happens in Rust (avoids CORS). Refresh on launch and via a manual refresh button (top-level Sources action and Settings). Settings also offers an auto-refresh interval (Off / 15 / 30 / 60 minutes). Use a 15 s timeout, a custom User-Agent, and fetch sources concurrently. One failing source must not block others.
 4. **Storage**: SQLite file in the Tauri app data dir. Tables: `sources`, `articles` (unique on source + guid/link). Keep read/unread and starred flags. Articles persist between launches.
 5. **Magazine layout** (main view):
@@ -53,6 +53,7 @@ The baseline above is not frozen. These additions are part of the app and are te
 - **Per-source read state.** The source row offers "mark all as read", which updates the unread count and the merged view without opening each article.
 - **Source ordering.** Sources can be dragged in the sidebar; the order is stored in SQLite (`sources.position`, migration v3) and survives restarts.
 - **Per-card read toggle.** Every card has a read/unread button; it updates the article flag, the source unread count, and the current filter immediately.
+- **Resizable sidebar.** A 200–520 px drag handle with keyboard arrow support and double-click reset; the width is persisted alongside the other appearance preferences.
 - **Article-page images.** When the feed has no image, the reader tries Open Graph, Twitter card, `image_src`, JSON-LD `image`, then the first plausible inline `<img>`; found URLs are persisted on the article.
 - **Refresh controls.** Settings contains a manual "Refresh now" button and an auto-refresh interval selector (Off / 15 / 30 / 60 minutes, persisted).
 - **Keyboard shortcuts.** `j`/`k` move the card focus, `o` or Enter opens it, `m` marks it read, `s` toggles starring; shortcuts pause while typing or while a dialog is open.
@@ -134,6 +135,7 @@ AI features, summaries, recommendations, cloud sync, user accounts, notification
 - [ ] "Clear all data" removes every source and article and stays empty after restart
 - [ ] Each source shows a favicon (or initial fallback), can be marked fully read, and can be dragged to reorder persistently
 - [ ] Each card can be toggled read/unread without opening the reader
+- [ ] The sidebar can be resized, and the width survives a restart
 - [ ] Data persists across restarts; app works offline with cached articles
 - [ ] Code follows the specified structure; `invoke` is only called from `lib/api.ts`
 - [ ] `npm run test:all` passes offline (Rust and frontend suites)
