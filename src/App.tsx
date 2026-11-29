@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  clearData,
   getArticle,
   getArticles,
   getSources,
+  markAllRead,
   markRead,
+  markSourceRead,
   refresh,
   removeSource,
   renameSource,
@@ -15,7 +18,14 @@ import {
   type SourceError,
 } from "./lib/api";
 import { openExternal } from "./lib/open";
+import {
+  clearPreferences,
+  getRefreshMinutes,
+  saveRefreshMinutes,
+  type RefreshMinutes,
+} from "./lib/preferences";
 import ProviderBadge from "./components/ProviderBadge";
+import SourceIcon from "./components/SourceIcon";
 import MagazineGrid from "./features/articles/MagazineGrid";
 import ReaderPanel from "./features/reader/ReaderPanel";
 import AddSourcePanel from "./features/sources/AddSourcePanel";
@@ -39,6 +49,8 @@ export default function App() {
   const [addOpen, setAddOpen] = useState(false);
   const [reader, setReader] = useState<Article | null>(null);
   const [readerLoading, setReaderLoading] = useState(false);
+  const [focusedId, setFocusedId] = useState<number | null>(null);
+  const [refreshMinutes, setRefreshMinutes] = useState<RefreshMinutes>(() => getRefreshMinutes());
   const bootstrapped = useRef(false);
 
   const loadSources = useCallback(async () => {
@@ -94,11 +106,22 @@ export default function App() {
     })();
   }, [loadSources, loadArticles, runRefresh]);
 
-  const handleRefresh = async () => {
+  const handleRefresh = useCallback(async () => {
+    if (refreshing) {
+      return;
+    }
     await runRefresh();
     await loadSources();
     await loadArticles();
-  };
+  }, [refreshing, runRefresh, loadSources, loadArticles]);
+
+  useEffect(() => {
+    if (refreshMinutes === 0) {
+      return;
+    }
+    const timer = window.setInterval(() => void handleRefresh(), refreshMinutes * 60_000);
+    return () => window.clearInterval(timer);
+  }, [refreshMinutes, handleRefresh]);
 
   const handleRemove = async (id: number) => {
     try {
@@ -122,6 +145,44 @@ export default function App() {
     }
   };
 
+  const handleMarkSourceRead = async (id: number) => {
+    try {
+      await markSourceRead(id);
+      await loadSources();
+      await loadArticles();
+    } catch (error) {
+      setBanner(toAppError(error).message);
+    }
+  };
+
+  const handleMarkAllRead = async () => {
+    try {
+      await markAllRead();
+      await loadSources();
+      await loadArticles();
+    } catch (error) {
+      setBanner(toAppError(error).message);
+    }
+  };
+
+  const handleClearData = async () => {
+    try {
+      await clearData();
+      clearPreferences();
+      setSources([]);
+      setArticles([]);
+      setSelectedSourceId(null);
+      setFilter("all");
+      setReader(null);
+      setRefreshErrors([]);
+      setBanner(null);
+      // Reboot the webview so theme/accent reset to their stored defaults.
+      window.location.reload();
+    } catch (error) {
+      setBanner(toAppError(error).message);
+    }
+  };
+
   const handleAdded = async (source: Source) => {
     setSelectedSourceId(source.id);
     setFilter("all");
@@ -129,11 +190,11 @@ export default function App() {
     await loadArticles({ sourceId: source.id, filter: "all" });
   };
 
-  const openArticle = async (article: Article) => {
-    setReader(article);
-    setReaderLoading(true);
-
-    if (!article.read) {
+  const markArticleRead = useCallback(
+    async (article: Article) => {
+      if (article.read) {
+        return;
+      }
       setArticles((current) =>
         filter === "unread"
           ? current.filter((item) => item.id !== article.id)
@@ -147,7 +208,14 @@ export default function App() {
         ),
       );
       markRead(article.id).catch(() => {});
-    }
+    },
+    [filter],
+  );
+
+  const openArticle = async (article: Article) => {
+    setReader(article);
+    setReaderLoading(true);
+    void markArticleRead(article);
 
     try {
       setReader(await getArticle(article.id));
@@ -179,6 +247,72 @@ export default function App() {
     }
   };
 
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
+        return;
+      }
+      if (addOpen || reader !== null) {
+        return;
+      }
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        target.closest("input, textarea, select, [contenteditable='true']") !== null
+      ) {
+        return;
+      }
+
+      const currentIndex = articles.findIndex((article) => article.id === focusedId);
+
+      if (event.key === "j" || event.key === "k") {
+        if (articles.length === 0) {
+          return;
+        }
+        event.preventDefault();
+        const nextIndex =
+          event.key === "j"
+            ? Math.min(currentIndex + 1, articles.length - 1)
+            : Math.max(currentIndex - 1, 0);
+        setFocusedId(articles[nextIndex].id);
+        return;
+      }
+
+      if (focusedId === null) {
+        return;
+      }
+      const article = articles.find((item) => item.id === focusedId);
+      if (article === undefined) {
+        return;
+      }
+
+      if (event.key === "o" || event.key === "Enter") {
+        event.preventDefault();
+        void openArticle(article);
+      } else if (event.key === "m") {
+        event.preventDefault();
+        void markArticleRead(article);
+      } else if (event.key === "s") {
+        event.preventDefault();
+        void toggleStar(article);
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [addOpen, articles, focusedId, markArticleRead, openArticle, reader, toggleStar]);
+
+  useEffect(() => {
+    if (focusedId === null) {
+      return;
+    }
+    document
+      .querySelector(`[data-article-id="${focusedId}"]`)
+      ?.scrollIntoView({ block: "nearest" });
+  }, [focusedId]);
+
+  const totalUnread = sources.reduce((total, source) => total + source.unreadCount, 0);
+
   const selectedSource = sources.find((source) => source.id === selectedSourceId) ?? null;
 
   return (
@@ -194,6 +328,13 @@ export default function App() {
         onRefresh={() => void handleRefresh()}
         onRemove={(id) => void handleRemove(id)}
         onRename={(id, title) => void handleRename(id, title)}
+        onMarkSourceRead={(id) => void handleMarkSourceRead(id)}
+        onClearData={() => void handleClearData()}
+        refreshMinutes={refreshMinutes}
+        onRefreshMinutesChange={(minutes) => {
+          setRefreshMinutes(minutes);
+          saveRefreshMinutes(minutes);
+        }}
       />
 
       <main className="main">
@@ -201,15 +342,23 @@ export default function App() {
           <div>
             <p className="eyebrow">{FILTER_LABELS[filter]}</p>
             <div className="topbar__heading">
+              {selectedSource !== null && <SourceIcon source={selectedSource} />}
               <h1>{selectedSource?.title ?? "All sources"}</h1>
               {selectedSource !== null && <ProviderBadge provider={selectedSource.provider} />}
             </div>
           </div>
-          <p className="topbar__count">
-            {articlesLoading
-              ? "Loading…"
-              : `${articles.length} ${articles.length === 1 ? "article" : "articles"}`}
-          </p>
+          <div className="topbar__tools">
+            {totalUnread > 0 && (
+              <button type="button" className="button" onClick={() => void handleMarkAllRead()}>
+                Mark all read
+              </button>
+            )}
+            <p className="topbar__count">
+              {articlesLoading
+                ? "Loading…"
+                : `${articles.length} ${articles.length === 1 ? "article" : "articles"}`}
+            </p>
+          </div>
         </header>
 
         <div className="content">
@@ -243,6 +392,7 @@ export default function App() {
           <MagazineGrid
             articles={articles}
             loading={articlesLoading}
+            focusedId={focusedId}
             onOpen={(article) => void openArticle(article)}
             onToggleStar={(article) => void toggleStar(article)}
           />

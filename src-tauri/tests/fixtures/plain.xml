@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Plain Feed</title>
+    <link>https://example.com/</link>
+    <description>No images in the feed</description>
+    <item>
+      <title>Article A</title>
+      <link>https://example.com/a</link>
+      <guid>plain-a</guid>
+      <pubDate>Sat, 29 Nov 2026 10:00:00 GMT</pubDate>
+      <description>Summary A</description>
+    </item>
+    <item>
+      <title>Article B</title>
+      <link>https://example.com/b</link>
+      <guid>plain-b</guid>
+      <pubDate>Fri, 28 Nov 2026 10:00:00 GMT</pubDate>
+      <description>Summary B</description>
+    </item>
+  </channel>
+</rss>

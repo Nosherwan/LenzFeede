@@ -5,6 +5,7 @@ import { useIncrementalList } from "./useIncrementalList";
 interface Props {
   articles: Article[];
   loading: boolean;
+  focusedId?: number | null;
   onOpen: (article: Article) => void;
   onToggleStar: (article: Article) => void;
 }
@@ -22,7 +23,13 @@ function SkeletonCard({ hero = false }: { hero?: boolean }) {
   );
 }
 
-export default function MagazineGrid({ articles, loading, onOpen, onToggleStar }: Props) {
+export default function MagazineGrid({
+  articles,
+  loading,
+  focusedId = null,
+  onOpen,
+  onToggleStar,
+}: Props) {
   const { visible, sentinelRef, hasMore } = useIncrementalList(articles);
 
   if (loading && articles.length === 0) {
@@ -58,6 +65,7 @@ export default function MagazineGrid({ articles, loading, onOpen, onToggleStar }
           article={hero}
           variant="hero"
           index={0}
+          focused={hero.id === focusedId}
           onOpen={onOpen}
           onToggleStar={onToggleStar}
         />
@@ -70,6 +78,7 @@ export default function MagazineGrid({ articles, loading, onOpen, onToggleStar }
             article={article}
             variant={index % 5 === 0 ? "wide" : "normal"}
             index={index + 1}
+            focused={article.id === focusedId}
             onOpen={onOpen}
             onToggleStar={onToggleStar}
           />

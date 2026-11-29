@@ -65,6 +65,18 @@ pub fn mark_read(state: State<'_, AppState>, id: i64) -> AppResult<()> {
 }
 
 #[tauri::command]
+pub fn mark_all_read(state: State<'_, AppState>) -> AppResult<()> {
+    state.db.with(|conn| articles::mark_all_read(conn))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub fn mark_source_read(state: State<'_, AppState>, id: i64) -> AppResult<()> {
+    state.db.with(|conn| articles::mark_source_read(conn, id))?;
+    Ok(())
+}
+
+#[tauri::command]
 pub fn set_starred(state: State<'_, AppState>, id: i64, starred: bool) -> AppResult<()> {
     state.db.with(|conn| articles::set_starred(conn, id, starred))
 }
@@ -76,12 +88,28 @@ pub async fn refresh(state: State<'_, AppState>) -> AppResult<RefreshReport> {
     fetch::apply(&state.db, fetched, now_ms())
 }
 
+#[tauri::command]
+pub fn clear_data(state: State<'_, AppState>) -> AppResult<()> {
+    state.db.clear()
+}
+
 /// Lazy fallback for cards whose feed carries no image.
 #[tauri::command]
-pub async fn og_image(state: State<'_, AppState>, url: String) -> AppResult<Option<String>> {
+pub async fn og_image(
+    state: State<'_, AppState>,
+    id: i64,
+    url: String,
+) -> AppResult<Option<String>> {
     let response = state.http.get(&url).await?;
     if !(200..=299).contains(&response.status) {
         return Ok(None);
     }
-    Ok(parse::og_image(&response.body, &response.final_url))
+
+    let image = parse::og_image(&response.body, &response.final_url);
+    if let Some(image) = &image {
+        state
+            .db
+            .with(|conn| articles::set_image_if_missing(conn, id, image))?;
+    }
+    Ok(image)
 }

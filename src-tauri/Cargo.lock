@@ -2380,6 +2380,7 @@ name = "news-aggregator"
 version = "0.1.0"
 dependencies = [
  "feed-rs",
+ "quick-xml",
  "reqwest 0.12.28",
  "rusqlite",
  "scraper",

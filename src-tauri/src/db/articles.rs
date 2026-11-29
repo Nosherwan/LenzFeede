@@ -96,6 +96,28 @@ pub fn get(conn: &Connection, id: i64) -> AppResult<Option<Article>> {
         .optional()?)
 }
 
+/// Persist a lazily discovered og:image without overwriting a stored one.
+pub fn set_image_if_missing(conn: &Connection, id: i64, image_url: &str) -> AppResult<()> {
+    conn.execute(
+        "UPDATE articles SET image_url = ?2 WHERE id = ?1 AND image_url IS NULL",
+        params![id, image_url],
+    )?;
+    Ok(())
+}
+
+pub fn mark_all_read(conn: &Connection) -> AppResult<usize> {
+    let changed = conn.execute("UPDATE articles SET read = 1 WHERE read = 0", [])?;
+    Ok(changed)
+}
+
+pub fn mark_source_read(conn: &Connection, source_id: i64) -> AppResult<usize> {
+    let changed = conn.execute(
+        "UPDATE articles SET read = 1 WHERE source_id = ?1 AND read = 0",
+        [source_id],
+    )?;
+    Ok(changed)
+}
+
 pub fn mark_read(conn: &Connection, id: i64) -> AppResult<()> {
     update_flag(conn, "UPDATE articles SET read = 1 WHERE id = ?1", id)
 }

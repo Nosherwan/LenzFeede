@@ -1,5 +1,6 @@
 use super::discover::{discover, Discovered};
 use super::http::HttpClient;
+use super::parse::{og_image, ParsedEntry};
 use crate::error::AppResult;
 use crate::models::{Preview, PreviewArticle};
 
@@ -8,10 +9,10 @@ const PREVIEW_LIMIT: usize = 3;
 /// Resolve a URL to a feed and describe it without touching the database.
 pub async fn preview<H: HttpClient + ?Sized>(http: &H, input: &str) -> AppResult<Preview> {
     let discovered = discover(http, input).await?;
-    Ok(build_preview(discovered))
+    Ok(build_preview(http, discovered).await)
 }
 
-fn build_preview(discovered: Discovered) -> Preview {
+async fn build_preview<H: HttpClient + ?Sized>(http: &H, discovered: Discovered) -> Preview {
     let Discovered {
         feed_url,
         title,
@@ -22,6 +23,18 @@ fn build_preview(discovered: Discovered) -> Preview {
 
     let mut entries = feed.entries;
     entries.sort_by(|left, right| right.published_at.cmp(&left.published_at));
+    entries.truncate(PREVIEW_LIMIT);
+
+    let (first, second, third) = tokio::join!(
+        preview_image(http, entries.first()),
+        preview_image(http, entries.get(1)),
+        preview_image(http, entries.get(2)),
+    );
+    for (entry, image) in entries.iter_mut().zip([first, second, third]) {
+        if let Some(image) = image {
+            entry.image_url = Some(image);
+        }
+    }
 
     let title = title
         .filter(|title| !title.trim().is_empty())
@@ -29,7 +42,6 @@ fn build_preview(discovered: Discovered) -> Preview {
 
     let articles = entries
         .into_iter()
-        .take(PREVIEW_LIMIT)
         .map(|entry| PreviewArticle {
             title: entry.title,
             image_url: entry.image_url,
@@ -46,6 +58,23 @@ fn build_preview(discovered: Discovered) -> Preview {
     }
 }
 
+/// Fill preview images from the article page when the feed has none.
+async fn preview_image<H: HttpClient + ?Sized>(
+    http: &H,
+    entry: Option<&ParsedEntry>,
+) -> Option<String> {
+    let entry = entry?;
+    if entry.image_url.is_some() {
+        return None;
+    }
+
+    let response = http.get(&entry.link).await.ok()?;
+    if !(200..=299).contains(&response.status) {
+        return None;
+    }
+    og_image(&response.body, &response.final_url)
+}
+
 fn host_label(feed_url: &str) -> String {
     reqwest::Url::parse(feed_url)
         .ok()
@@ -60,6 +89,7 @@ mod tests {
     use super::*;
 
     const RSS: &str = include_str!("../../tests/fixtures/rss.xml");
+    const PLAIN: &str = include_str!("../../tests/fixtures/plain.xml");
 
     #[tokio::test]
     async fn previews_latest_three_articles() {
@@ -77,6 +107,33 @@ mod tests {
         assert_eq!(
             preview.articles[0].image_url.as_deref(),
             Some("https://example.com/images/four.jpg")
+        );
+    }
+
+    #[tokio::test]
+    async fn preview_fills_images_from_article_pages() {
+        let client = FakeClient::new()
+            .feed("https://example.com/feed.xml", PLAIN)
+            .html(
+                "https://example.com/a",
+                r#"<meta property="og:image" content="/images/a.jpg">"#,
+            )
+            .html(
+                "https://example.com/b",
+                r#"<meta property="og:image" content="https://cdn.example.com/b.jpg">"#,
+            );
+
+        let preview = preview(&client, "https://example.com/feed.xml")
+            .await
+            .unwrap();
+
+        assert_eq!(
+            preview.articles[0].image_url.as_deref(),
+            Some("https://example.com/images/a.jpg")
+        );
+        assert_eq!(
+            preview.articles[1].image_url.as_deref(),
+            Some("https://cdn.example.com/b.jpg")
         );
     }
 

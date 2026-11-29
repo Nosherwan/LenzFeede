@@ -30,7 +30,7 @@ export function useOgImage(article: Article) {
         return;
       }
       observer.disconnect();
-      ogImage(article.link)
+      ogImage(article.id, article.link)
         .then((found) => {
           resolved.set(article.link, found);
           if (!cancelled) {

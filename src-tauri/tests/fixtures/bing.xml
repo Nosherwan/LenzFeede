@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:News="http://www.bing.com/news/search">
+  <channel>
+    <title>site:example.com - BingNews</title>
+    <link>https://www.bing.com/news</link>
+    <description>Bing News results</description>
+    <item>
+      <title>First index result</title>
+      <link>https://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fexample.com%2fa&amp;mkt=en-us</link>
+      <description>A summary from the index.</description>
+      <pubDate>Fri, 27 Nov 2026 11:16:00 GMT</pubDate>
+      <guid isPermaLink="false">bing-1</guid>
+      <News:Source>Example</News:Source>
+      <News:Image>https://www.bing.com/th?id=abc&amp;pid=News</News:Image>
+    </item>
+    <item>
+      <title>Second index result</title>
+      <link>https://www.bing.com/news/apiclick.aspx?ref=FexRss&amp;url=https%3a%2f%2fexample.com%2fb&amp;mkt=en-us</link>
+      <description>No image on this one.</description>
+      <pubDate>Thu, 26 Nov 2026 10:00:00 GMT</pubDate>
+      <guid isPermaLink="false">bing-2</guid>
+      <News:Source>Example</News:Source>
+    </item>
+  </channel>
+</rss>

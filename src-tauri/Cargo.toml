@@ -27,6 +27,7 @@ reqwest = { version = "0.12", default-features = false, features = [
 ] }
 feed-rs = "3.1"
 scraper = "0.29"
+quick-xml = "0.42"
 rusqlite = { version = "0.43", features = ["bundled"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
 

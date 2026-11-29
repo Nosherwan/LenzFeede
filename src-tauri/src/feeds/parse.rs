@@ -1,4 +1,8 @@
+use std::collections::HashMap;
+
 use feed_rs::model::{Entry, Link};
+use quick_xml::events::Event;
+use quick_xml::Reader;
 use reqwest::Url;
 use scraper::{Html, Selector};
 
@@ -27,6 +31,7 @@ pub struct ParsedEntry {
 pub fn parse_feed(bytes: &[u8], base_url: &str) -> AppResult<ParsedFeed> {
     let feed = feed_rs::parser::parse(bytes).map_err(|error| AppError::InvalidFeed(error.to_string()))?;
     let base = Url::parse(base_url).ok();
+    let index_images = bing_news_images(&String::from_utf8_lossy(bytes));
 
     let title = feed
         .title
@@ -39,7 +44,7 @@ pub fn parse_feed(bytes: &[u8], base_url: &str) -> AppResult<ParsedFeed> {
     let entries = feed
         .entries
         .iter()
-        .filter_map(|entry| convert_entry(entry, base.as_ref()))
+        .filter_map(|entry| convert_entry(entry, base.as_ref(), &index_images))
         .collect();
 
     Ok(ParsedFeed {
@@ -49,7 +54,11 @@ pub fn parse_feed(bytes: &[u8], base_url: &str) -> AppResult<ParsedFeed> {
     })
 }
 
-fn convert_entry(entry: &Entry, base: Option<&Url>) -> Option<ParsedEntry> {
+fn convert_entry(
+    entry: &Entry,
+    base: Option<&Url>,
+    index_images: &HashMap<String, String>,
+) -> Option<ParsedEntry> {
     let raw_link = preferred_link(&entry.links).unwrap_or_default();
     let raw_link = if raw_link.trim().is_empty() {
         entry.id.trim().to_string()
@@ -91,7 +100,9 @@ fn convert_entry(entry: &Entry, base: Option<&Url>) -> Option<ParsedEntry> {
     let entry_base = Url::parse(&link).ok().or_else(|| base.cloned());
     let image_url = media_image(entry)
         .or_else(|| first_image(&content, entry_base.as_ref()))
-        .or_else(|| first_image(summary_html, entry_base.as_ref()));
+        .or_else(|| first_image(summary_html, entry_base.as_ref()))
+        .or_else(|| index_images.get(&link).cloned())
+        .or_else(|| index_images.get(entry.id.trim()).cloned());
 
     let published_at = entry
         .published
@@ -135,6 +146,120 @@ fn preferred_link(links: &[Link]) -> Option<String> {
 
 fn site_link(links: &[Link]) -> Option<String> {
     preferred_link(links)
+}
+
+/// Bing News RSS adds a non-standard `<News:Image>` per item. feed-rs ignores
+/// foreign namespaces, so pick those up separately and key them by link/guid.
+fn bing_news_images(xml: &str) -> HashMap<String, String> {
+    #[derive(Clone, Copy, PartialEq)]
+    enum Capture {
+        None,
+        Link,
+        Guid,
+        Image,
+    }
+
+    fn append(capture: Capture, link: &mut String, guid: &mut String, image: &mut String, value: &str) {
+        match capture {
+            Capture::Link => link.push_str(value),
+            Capture::Guid => guid.push_str(value),
+            Capture::Image => image.push_str(value),
+            Capture::None => {}
+        }
+    }
+
+    let mut images = HashMap::new();
+    let mut reader = Reader::from_str(xml);
+    let mut link = String::new();
+    let mut guid = String::new();
+    let mut image = String::new();
+    let mut capture = Capture::None;
+    let mut in_item = false;
+
+    loop {
+        let event = match reader.read_event() {
+            Ok(Event::Eof) | Err(_) => break,
+            Ok(event) => event,
+        };
+
+        match event {
+            Event::Start(start) => match start.name().as_ref() {
+                "item" => {
+                    in_item = true;
+                    link.clear();
+                    guid.clear();
+                    image.clear();
+                    capture = Capture::None;
+                }
+                "link" => capture = Capture::Link,
+                "guid" => capture = Capture::Guid,
+                name if name.eq_ignore_ascii_case("News:Image") => capture = Capture::Image,
+                _ => {}
+            },
+            Event::Empty(start) => {
+                if start.name().as_ref().eq_ignore_ascii_case("News:Image") {
+                    for attribute in start.attributes().flatten() {
+                        if attribute.key.as_ref().eq_ignore_ascii_case("url") {
+                            image = quick_xml::escape::unescape(&attribute.value)
+                                .map(|value| value.into_owned())
+                                .unwrap_or_else(|_| attribute.value.to_string());
+                        }
+                    }
+                }
+            }
+            Event::Text(text) => {
+                if in_item {
+                    let value = text.xml10_content().into_owned();
+                    append(capture, &mut link, &mut guid, &mut image, &value);
+                }
+            }
+            Event::CData(data) => {
+                if in_item {
+                    let value = data.xml10_content().into_owned();
+                    append(capture, &mut link, &mut guid, &mut image, &value);
+                }
+            }
+            Event::GeneralRef(reference) => {
+                if in_item {
+                    if let Some(value) =
+                        quick_xml::escape::resolve_predefined_entity(reference.as_ref())
+                    {
+                        append(capture, &mut link, &mut guid, &mut image, value);
+                    } else if let Ok(Some(character)) = reference.resolve_char_ref() {
+                        let mut buffer = [0; 4];
+                        append(
+                            capture,
+                            &mut link,
+                            &mut guid,
+                            &mut image,
+                            character.encode_utf8(&mut buffer),
+                        );
+                    }
+                }
+            }
+            Event::End(end) => match end.name().as_ref() {
+                "link" | "guid" => capture = Capture::None,
+                name if name.eq_ignore_ascii_case("News:Image") => capture = Capture::None,
+                "item" => {
+                    in_item = false;
+                    let url = image.trim();
+                    let link = link.trim();
+                    let guid = guid.trim();
+                    if !url.is_empty() && !link.is_empty() {
+                        images.insert(link.to_string(), url.to_string());
+                    }
+                    if !url.is_empty() && !guid.is_empty() {
+                        images.insert(guid.to_string(), url.to_string());
+                    }
+                    capture = Capture::None;
+                }
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+
+    images
 }
 
 fn media_image(entry: &Entry) -> Option<String> {
@@ -232,6 +357,7 @@ mod tests {
     const RSS: &str = include_str!("../../tests/fixtures/rss.xml");
     const ATOM: &str = include_str!("../../tests/fixtures/atom.xml");
     const JSON_FEED: &str = include_str!("../../tests/fixtures/jsonfeed.json");
+    const BING: &str = include_str!("../../tests/fixtures/bing.xml");
 
     #[test]
     fn parses_rss_entries_and_prefers_media_images() {
@@ -284,6 +410,18 @@ mod tests {
             entry.image_url.as_deref(),
             Some("https://atom.example.com/a1.png")
         );
+    }
+
+    #[test]
+    fn reads_bing_news_images() {
+        let feed = parse_feed(BING.as_bytes(), "https://www.bing.com/news").unwrap();
+
+        assert_eq!(feed.entries.len(), 2);
+        assert_eq!(
+            feed.entries[0].image_url.as_deref(),
+            Some("https://www.bing.com/th?id=abc&pid=News")
+        );
+        assert_eq!(feed.entries[1].image_url, None);
     }
 
     #[test]

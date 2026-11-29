@@ -11,6 +11,7 @@ interface Props {
   article: Article;
   variant?: CardVariant;
   index?: number;
+  focused?: boolean;
   onOpen: (article: Article) => void;
   onToggleStar: (article: Article) => void;
 }
@@ -28,6 +29,7 @@ export default function ArticleCard({
   article,
   variant = "normal",
   index = 0,
+  focused = false,
   onOpen,
   onToggleStar,
 }: Props) {
@@ -63,9 +65,10 @@ export default function ArticleCard({
   return (
     <article
       ref={cardRef}
-      className={`card card--${variant}${shareOpen ? " is-share-open" : ""}`}
+      className={`card card--${variant}${shareOpen ? " is-share-open" : ""}${focused ? " is-focused" : ""}`}
       style={{ animationDelay: `${Math.min(index, 12) * 20}ms` }}
       tabIndex={0}
+      data-article-id={article.id}
       aria-label={article.title}
       onClick={() => onOpen(article)}
       onKeyDown={(event) => {

@@ -39,6 +39,15 @@ impl Db {
         migrations::migrate(conn)
     }
 
+    /// Remove every source and article. Used before moving the app to another
+    /// machine so a copied database carries no reading history.
+    pub fn clear(&self) -> AppResult<()> {
+        self.with(|conn| {
+            conn.execute("DELETE FROM sources", [])?;
+            Ok(())
+        })
+    }
+
     pub fn with<T>(&self, f: impl FnOnce(&mut Connection) -> AppResult<T>) -> AppResult<T> {
         let mut guard = self
             .conn
@@ -148,6 +157,113 @@ mod tests {
             .unwrap();
         assert_eq!(remaining, 0);
     }
+    #[test]
+    fn marks_every_article_in_every_source_read() {
+        let db = Db::in_memory();
+        for (index, feed_url) in ["https://example.com/a", "https://example.com/b"]
+            .iter()
+            .enumerate()
+        {
+            let discovered = crate::feeds::discover::Discovered {
+                feed_url: feed_url.to_string(),
+                title: Some(format!("Source {index}")),
+                site_url: None,
+                provider: crate::models::FeedProvider::Direct,
+                feed: crate::feeds::parse::ParsedFeed {
+                    title: None,
+                    site_url: None,
+                    entries: vec![entry("one"), entry("two")],
+                },
+            };
+            crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+        }
+
+        let changed = db.with(|conn| articles::mark_all_read(conn)).unwrap();
+        let sources = db.with(|conn| sources::list(conn)).unwrap();
+
+        assert_eq!(changed, 4);
+        assert!(sources.iter().all(|source| source.unread_count == 0));
+    }
+
+    #[test]
+    fn marks_every_article_in_a_source_read() {
+        let db = Db::in_memory();
+        let discovered = crate::feeds::discover::Discovered {
+            feed_url: "https://example.com/feed".to_string(),
+            title: Some("Example".to_string()),
+            site_url: None,
+            provider: crate::models::FeedProvider::Direct,
+            feed: crate::feeds::parse::ParsedFeed {
+                title: None,
+                site_url: None,
+                entries: vec![entry("a"), entry("b")],
+            },
+        };
+        crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+
+        let cleared = db
+            .with(|conn| articles::mark_source_read(conn, 1))
+            .unwrap();
+        let sources = db.with(|conn| sources::list(conn)).unwrap();
+
+        assert_eq!(cleared, 2);
+        assert_eq!(sources[0].unread_count, 0);
+    }
+
+    #[test]
+    fn clear_removes_sources_and_articles() {
+        let db = Db::in_memory();
+        let discovered = crate::feeds::discover::Discovered {
+            feed_url: "https://example.com/feed".to_string(),
+            title: Some("Example".to_string()),
+            site_url: None,
+            provider: crate::models::FeedProvider::Direct,
+            feed: crate::feeds::parse::ParsedFeed {
+                title: None,
+                site_url: None,
+                entries: vec![entry("a"), entry("b")],
+            },
+        };
+        crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+
+        db.clear().unwrap();
+
+        let counts = db
+            .with(|conn| {
+                Ok((
+                    conn.query_row("SELECT COUNT(*) FROM sources", [], |row| row.get::<_, i64>(0))?,
+                    conn.query_row("SELECT COUNT(*) FROM articles", [], |row| row.get::<_, i64>(0))?,
+                ))
+            })
+            .unwrap();
+        assert_eq!(counts, (0, 0));
+    }
+
+    #[test]
+    fn persists_og_images_without_overwriting() {
+        let db = Db::in_memory();
+        let discovered = crate::feeds::discover::Discovered {
+            feed_url: "https://example.com/feed".to_string(),
+            title: Some("Example".to_string()),
+            site_url: None,
+            provider: crate::models::FeedProvider::Direct,
+            feed: crate::feeds::parse::ParsedFeed {
+                title: None,
+                site_url: None,
+                entries: vec![entry("a")],
+            },
+        };
+        crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+
+        db.with(|conn| articles::set_image_if_missing(conn, 1, "https://img.example/a.jpg"))
+            .unwrap();
+        db.with(|conn| articles::set_image_if_missing(conn, 1, "https://img.example/b.jpg"))
+            .unwrap();
+
+        let article = db.with(|conn| articles::get(conn, 1)).unwrap().unwrap();
+        assert_eq!(article.image_url.as_deref(), Some("https://img.example/a.jpg"));
+    }
+
     #[test]
     fn stores_provider_and_surfaces_it_on_articles() {
         let db = Db::in_memory();

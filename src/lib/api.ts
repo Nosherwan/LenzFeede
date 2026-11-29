@@ -117,6 +117,14 @@ export function markRead(id: number): Promise<void> {
   return invoke<void>("mark_read", { id });
 }
 
+export function markAllRead(): Promise<void> {
+  return invoke<void>("mark_all_read");
+}
+
+export function markSourceRead(id: number): Promise<void> {
+  return invoke<void>("mark_source_read", { id });
+}
+
 export function setStarred(id: number, starred: boolean): Promise<void> {
   return invoke<void>("set_starred", { id, starred });
 }
@@ -125,6 +133,10 @@ export function refresh(): Promise<RefreshReport> {
   return invoke<RefreshReport>("refresh");
 }
 
-export function ogImage(url: string): Promise<string | null> {
-  return invoke<string | null>("og_image", { url });
+export function clearData(): Promise<void> {
+  return invoke<void>("clear_data");
+}
+
+export function ogImage(articleId: number, url: string): Promise<string | null> {
+  return invoke<string | null>("og_image", { id: articleId, url });
 }

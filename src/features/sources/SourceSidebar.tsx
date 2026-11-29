@@ -1,6 +1,8 @@
 import { useState, type SubmitEvent } from "react";
 import type { ArticleFilter, Source } from "../../lib/api";
+import type { RefreshMinutes } from "../../lib/preferences";
 import ProviderBadge from "../../components/ProviderBadge";
+import SourceIcon from "../../components/SourceIcon";
 import AccentPicker from "../theme/AccentPicker";
 import ThemeToggle from "../theme/ThemeToggle";
 
@@ -15,6 +17,10 @@ interface Props {
   onRefresh: () => void;
   onRemove: (id: number) => void;
   onRename: (id: number, title: string) => void;
+  onMarkSourceRead: (id: number) => void;
+  onClearData: () => void;
+  refreshMinutes: RefreshMinutes;
+  onRefreshMinutesChange: (minutes: RefreshMinutes) => void;
 }
 
 const FILTERS: { value: ArticleFilter; label: string }[] = [
@@ -34,9 +40,14 @@ export default function SourceSidebar({
   onRefresh,
   onRemove,
   onRename,
+  onMarkSourceRead,
+  onClearData,
+  refreshMinutes,
+  onRefreshMinutesChange,
 }: Props) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
+  const [confirmClear, setConfirmClear] = useState(false);
 
   const startRename = (source: Source) => {
     setEditingId(source.id);
@@ -117,18 +128,33 @@ export default function SourceSidebar({
               />
             </form>
           ) : (
-            <div className="sidebar__row" key={source.id}>
+            <div
+              className={`sidebar__row${selectedId === source.id ? " is-selected" : ""}`}
+              key={source.id}
+            >
               <button
                 type="button"
                 className="nav-item nav-item--source"
                 aria-pressed={selectedId === source.id}
                 onClick={() => onSelectSource(source.id)}
               >
+                <SourceIcon source={source} />
                 <span className="nav-item__label">{source.title}</span>
                 <ProviderBadge provider={source.provider} compact />
                 {source.unreadCount > 0 && <span className="badge">{source.unreadCount}</span>}
               </button>
               <div className="source-actions">
+                {source.unreadCount > 0 && (
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label={`Mark ${source.title} as read`}
+                    title="Mark all as read"
+                    onClick={() => onMarkSourceRead(source.id)}
+                  >
+                    ✓
+                  </button>
+                )}
                 <button
                   type="button"
                   className="icon-button"
@@ -154,8 +180,73 @@ export default function SourceSidebar({
       </section>
 
       <footer className="sidebar__footer">
+        <section className="sidebar__settings" aria-labelledby="settings-title">
+          <h2 className="sidebar__settings-title" id="settings-title">
+            Settings
+          </h2>
+
+          <div className="sidebar__setting">
+            <span>Refresh now</span>
+            <button
+              type="button"
+              className="icon-button"
+              onClick={onRefresh}
+              disabled={refreshing}
+              aria-label="Refresh feeds now"
+            >
+              {refreshing ? <span className="spinner" aria-hidden="true" /> : "Refresh"}
+            </button>
+          </div>
+
+          <label className="sidebar__select">
+            <span>Auto-refresh</span>
+            <select
+              value={refreshMinutes}
+              onChange={(event) =>
+                onRefreshMinutesChange(Number(event.target.value) as RefreshMinutes)
+              }
+            >
+              <option value={0}>Off</option>
+              <option value={15}>15 min</option>
+              <option value={30}>30 min</option>
+              <option value={60}>60 min</option>
+            </select>
+          </label>
+        </section>
+
         <ThemeToggle />
         <AccentPicker />
+
+        {confirmClear ? (
+          <div className="sidebar__confirm" role="alertdialog" aria-label="Confirm data deletion">
+            <p>Delete all sources and articles from this device?</p>
+            <div className="sidebar__confirm-actions">
+              <button
+                type="button"
+                className="button button--danger"
+                onClick={() => {
+                  setConfirmClear(false);
+                  onClearData();
+                }}
+              >
+                Delete
+              </button>
+              <button type="button" className="button" onClick={() => setConfirmClear(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="button button--danger sidebar__clear"
+            onClick={() => setConfirmClear(true)}
+          >
+            Clear all data
+          </button>
+        )}
+
+        <p className="sidebar__hint">j/k move · o open · m read · s star</p>
       </footer>
     </aside>
   );
