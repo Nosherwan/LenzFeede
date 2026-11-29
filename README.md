@@ -24,17 +24,19 @@ npm run test:all   # cargo test + vitest, no network access required
 
 ## Build
 
-On this Mac, the linker needs the Command Line Tools 26.5 SDK, so build with:
-
 ```sh
-SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk \
-PATH="$HOME/.cargo/bin:$PATH" \
 npm run tauri build
 ```
 
-The `SDKROOT` override works around the installed linker not reading the default
-SDK 27 `.tbd` stubs; the `PATH` prefix makes sure rustup's Cargo is used. On a
-machine without those issues, plain `npm run tauri build` is enough.
+`.cargo/config.toml` pins `SDKROOT` to Command Line Tools 26.5 because the
+installed linker cannot read the default SDK 27 `.tbd` stubs. This applies to
+`npm run tauri dev`, `cargo test`, and plain Cargo commands as well.
+
+If the SDK moves or the project is copied to another machine, override it:
+
+```sh
+SDKROOT=/path/to/MacOSX.sdk npm run tauri build
+```
 
 Outputs:
 

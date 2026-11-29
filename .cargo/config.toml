@@ -1,0 +1,5 @@
+# The installed Command Line Tools 27 linker (ld 1267) cannot read the
+# arm64e.x1 stubs in SDK 27. Pin the last working SDK for cargo/tauri builds
+# on this machine. Remove this override after upgrading the toolchain.
+[env]
+SDKROOT = "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk"
