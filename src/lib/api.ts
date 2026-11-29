@@ -52,7 +52,7 @@ export interface RefreshReport {
   errors: SourceError[];
 }
 
-export type ArticleFilter = "all" | "unread" | "starred";
+export type ArticleFilter = "all" | "unread" | "starred" | "read";
 
 export interface AppError {
   kind: string;

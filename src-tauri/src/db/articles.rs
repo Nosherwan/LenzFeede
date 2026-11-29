@@ -70,6 +70,7 @@ pub fn list(conn: &Connection, query: &ArticleQuery) -> AppResult<Vec<Article>> 
         ArticleFilter::All => "",
         ArticleFilter::Unread => " AND a.read = 0",
         ArticleFilter::Starred => " AND a.starred = 1",
+        ArticleFilter::Read => " AND a.read = 1",
     };
 
     let sql = format!(

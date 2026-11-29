@@ -3,10 +3,12 @@ import {
   clampSidebarWidth,
   clearPreferences,
   DEFAULT_SIDEBAR_WIDTH,
+  getHideRead,
   getRefreshMinutes,
   getSidebarWidth,
   MAX_SIDEBAR_WIDTH,
   MIN_SIDEBAR_WIDTH,
+  saveHideRead,
   saveRefreshMinutes,
   saveSidebarWidth,
 } from "./preferences";
@@ -25,13 +27,13 @@ describe("preferences", () => {
   });
 
   it("clears appearance and refresh preferences", () => {
-    for (const key of ["theme", "accent", "mastodonInstance", "refreshMinutes", "sidebarWidth"]) {
+    for (const key of ["theme", "accent", "mastodonInstance", "refreshMinutes", "sidebarWidth", "hideRead"]) {
       window.localStorage.setItem(key, "value");
     }
 
     clearPreferences();
 
-    for (const key of ["theme", "accent", "mastodonInstance", "refreshMinutes", "sidebarWidth"]) {
+    for (const key of ["theme", "accent", "mastodonInstance", "refreshMinutes", "sidebarWidth", "hideRead"]) {
       expect(window.localStorage.getItem(key)).toBeNull();
     }
   });
@@ -45,5 +47,15 @@ describe("preferences", () => {
     saveSidebarWidth(10);
     expect(getSidebarWidth()).toBe(MIN_SIDEBAR_WIDTH);
     expect(clampSidebarWidth(300.4)).toBe(300);
+  });
+
+  it("persists the hide-read choice", () => {
+    expect(getHideRead()).toBe(false);
+
+    saveHideRead(true);
+    expect(getHideRead()).toBe(true);
+
+    saveHideRead(false);
+    expect(getHideRead()).toBe(false);
   });
 });

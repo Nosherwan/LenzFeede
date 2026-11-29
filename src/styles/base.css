@@ -405,6 +405,20 @@ body.sidebar-resizing {
   font-size: 0.72rem;
 }
 
+.sidebar__check {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  cursor: pointer;
+}
+
+.sidebar__check input {
+  accent-color: var(--accent);
+}
+
 .sidebar__select {
   display: flex;
   align-items: center;

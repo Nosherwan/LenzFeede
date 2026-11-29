@@ -2,7 +2,23 @@ export type RefreshMinutes = 0 | 15 | 30 | 60;
 
 const REFRESH_KEY = "refreshMinutes";
 const SIDEBAR_KEY = "sidebarWidth";
-const APPEARANCE_KEYS = ["theme", "accent", "mastodonInstance", REFRESH_KEY, SIDEBAR_KEY];
+const HIDE_READ_KEY = "hideRead";
+const APPEARANCE_KEYS = [
+  "theme",
+  "accent",
+  "mastodonInstance",
+  REFRESH_KEY,
+  SIDEBAR_KEY,
+  HIDE_READ_KEY,
+];
+
+export function getHideRead(): boolean {
+  return window.localStorage.getItem(HIDE_READ_KEY) === "true";
+}
+
+export function saveHideRead(value: boolean): void {
+  window.localStorage.setItem(HIDE_READ_KEY, String(value));
+}
 
 export const MIN_SIDEBAR_WIDTH = 200;
 export const MAX_SIDEBAR_WIDTH = 520;

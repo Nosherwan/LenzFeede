@@ -52,7 +52,7 @@ export default function MagazineGrid({
       <section className="magazine">
         <div className="empty-state">
           <h2>Nothing here yet</h2>
-          <p>Add a source, or switch the filter to All.</p>
+          <p>Add a source, or change the filter.</p>
         </div>
       </section>
     );

@@ -31,10 +31,12 @@ import {
   clampSidebarWidth,
   clearPreferences,
   DEFAULT_SIDEBAR_WIDTH,
+  getHideRead,
   getRefreshMinutes,
   getSidebarWidth,
   MAX_SIDEBAR_WIDTH,
   MIN_SIDEBAR_WIDTH,
+  saveHideRead,
   saveRefreshMinutes,
   saveSidebarWidth,
   type RefreshMinutes,
@@ -50,6 +52,7 @@ const FILTER_LABELS: Record<ArticleFilter, string> = {
   all: "All articles",
   unread: "Unread",
   starred: "Starred",
+  read: "Read articles",
 };
 
 export default function App() {
@@ -66,6 +69,7 @@ export default function App() {
   const [readerLoading, setReaderLoading] = useState(false);
   const [focusedId, setFocusedId] = useState<number | null>(null);
   const [refreshMinutes, setRefreshMinutes] = useState<RefreshMinutes>(() => getRefreshMinutes());
+  const [hideRead, setHideRead] = useState(() => getHideRead());
   const [sidebarWidth, setSidebarWidth] = useState(() => getSidebarWidth());
   const [resizingSidebar, setResizingSidebar] = useState(false);
   const resizeOrigin = useRef({ x: 0, width: 0 });
@@ -82,17 +86,19 @@ export default function App() {
 
   const loadArticles = useCallback(
     async (query?: { sourceId: number | null; filter: ArticleFilter }) => {
-      const target = query ?? { sourceId: selectedSourceId, filter };
+      const sourceId = query?.sourceId ?? selectedSourceId;
+      const requestedFilter = query?.filter ?? filter;
+      const effectiveFilter = requestedFilter === "all" && hideRead ? "unread" : requestedFilter;
       setArticlesLoading(true);
       try {
-        setArticles(await getArticles(target));
+        setArticles(await getArticles({ sourceId, filter: effectiveFilter }));
       } catch (error) {
         setBanner(toAppError(error).message);
       } finally {
         setArticlesLoading(false);
       }
     },
-    [selectedSourceId, filter],
+    [hideRead, selectedSourceId, filter],
   );
 
   const runRefresh = useCallback(async () => {
@@ -211,8 +217,9 @@ export default function App() {
 
   const updateReadState = useCallback(
     (article: Article, read: boolean) => {
+      const hidesRead = filter === "unread" || (filter === "all" && hideRead);
       setArticles((current) => {
-        if (filter === "unread" && read) {
+        if ((read && hidesRead) || (!read && filter === "read")) {
           return current.filter((item) => item.id !== article.id);
         }
         return current.map((item) => (item.id === article.id ? { ...item, read } : item));
@@ -231,7 +238,7 @@ export default function App() {
         current !== null && current.id === article.id ? { ...current, read } : current,
       );
     },
-    [filter],
+    [filter, hideRead],
   );
 
   const markArticleRead = useCallback(
@@ -446,6 +453,11 @@ export default function App() {
         onRefreshMinutesChange={(minutes) => {
           setRefreshMinutes(minutes);
           saveRefreshMinutes(minutes);
+        }}
+        hideRead={hideRead}
+        onHideReadChange={(value) => {
+          setHideRead(value);
+          saveHideRead(value);
         }}
       />
 

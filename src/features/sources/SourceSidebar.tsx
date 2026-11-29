@@ -22,12 +22,15 @@ interface Props {
   onReorder: (ids: number[]) => void;
   refreshMinutes: RefreshMinutes;
   onRefreshMinutesChange: (minutes: RefreshMinutes) => void;
+  hideRead: boolean;
+  onHideReadChange: (value: boolean) => void;
 }
 
 const FILTERS: { value: ArticleFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "unread", label: "Unread" },
   { value: "starred", label: "Starred" },
+  { value: "read", label: "Read" },
 ];
 
 export default function SourceSidebar({
@@ -46,6 +49,8 @@ export default function SourceSidebar({
   onReorder,
   refreshMinutes,
   onRefreshMinutesChange,
+  hideRead,
+  onHideReadChange,
 }: Props) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
@@ -242,6 +247,15 @@ export default function SourceSidebar({
               {refreshing ? <span className="spinner" aria-hidden="true" /> : "Refresh"}
             </button>
           </div>
+
+          <label className="sidebar__check">
+            <input
+              type="checkbox"
+              checked={hideRead}
+              onChange={(event) => onHideReadChange(event.target.checked)}
+            />
+            <span>Hide read in All</span>
+          </label>
 
           <label className="sidebar__select">
             <span>Auto-refresh</span>

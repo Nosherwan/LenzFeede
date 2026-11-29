@@ -90,6 +90,7 @@ pub enum ArticleFilter {
     All,
     Unread,
     Starred,
+    Read,
 }
 
 #[derive(Debug, Clone, Serialize)]

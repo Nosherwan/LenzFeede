@@ -21,6 +21,8 @@ function renderSidebar(onClearData = vi.fn()) {
       refreshMinutes={0}
       onRefreshMinutesChange={vi.fn()}
       onReorder={vi.fn()}
+      hideRead={false}
+      onHideReadChange={vi.fn()}
     />,
   );
   return onClearData;
@@ -58,6 +60,8 @@ describe("SourceSidebar actions", () => {
         refreshMinutes={0}
         onRefreshMinutesChange={vi.fn()}
         onReorder={vi.fn()}
+        hideRead={false}
+        onHideReadChange={vi.fn()}
       />,
     );
 
@@ -112,6 +116,8 @@ describe("SourceSidebar data reset", () => {
         refreshMinutes={0}
         onRefreshMinutesChange={vi.fn()}
         onReorder={onReorder}
+        hideRead={false}
+        onHideReadChange={vi.fn()}
       />,
     );
 
@@ -122,5 +128,39 @@ describe("SourceSidebar data reset", () => {
     fireEvent.drop(third);
 
     expect(onReorder).toHaveBeenCalledWith([2, 3, 1]);
+  });
+
+  it("toggles hide-read and selects the Read filter", async () => {
+    const user = userEvent.setup();
+    const onHideReadChange = vi.fn();
+    const onSelectFilter = vi.fn();
+
+    render(
+      <SourceSidebar
+        sources={[]}
+        selectedId={null}
+        filter="all"
+        refreshing={false}
+        onSelectSource={vi.fn()}
+        onSelectFilter={onSelectFilter}
+        onAdd={vi.fn()}
+        onRefresh={vi.fn()}
+        onRemove={vi.fn()}
+        onRename={vi.fn()}
+        onMarkSourceRead={vi.fn()}
+        onClearData={vi.fn()}
+        refreshMinutes={0}
+        onRefreshMinutesChange={vi.fn()}
+        onReorder={vi.fn()}
+        hideRead={false}
+        onHideReadChange={onHideReadChange}
+      />,
+    );
+
+    await user.click(screen.getByLabelText("Hide read in All"));
+    expect(onHideReadChange).toHaveBeenCalledWith(true);
+
+    await user.click(screen.getByRole("button", { name: "Read" }));
+    expect(onSelectFilter).toHaveBeenCalledWith("read");
   });
 });

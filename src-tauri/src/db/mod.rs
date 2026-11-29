@@ -263,6 +263,52 @@ mod tests {
     }
 
     #[test]
+    fn filters_read_articles() {
+        let db = Db::in_memory();
+        let discovered = crate::feeds::discover::Discovered {
+            feed_url: "https://example.com/feed".to_string(),
+            title: Some("Example".to_string()),
+            site_url: None,
+            provider: crate::models::FeedProvider::Direct,
+            feed: crate::feeds::parse::ParsedFeed {
+                title: None,
+                site_url: None,
+                entries: vec![entry("a"), entry("b")],
+            },
+        };
+        crate::feeds::fetch::store_source(&db, discovered, 1).unwrap();
+        db.with(|conn| articles::set_read(conn, 1, true)).unwrap();
+
+        let read = db
+            .with(|conn| {
+                articles::list(
+                    conn,
+                    &crate::models::ArticleQuery {
+                        source_id: None,
+                        filter: Some(crate::models::ArticleFilter::Read),
+                    },
+                )
+            })
+            .unwrap();
+        let unread = db
+            .with(|conn| {
+                articles::list(
+                    conn,
+                    &crate::models::ArticleQuery {
+                        source_id: None,
+                        filter: Some(crate::models::ArticleFilter::Unread),
+                    },
+                )
+            })
+            .unwrap();
+
+        assert_eq!(read.len(), 1);
+        assert_eq!(read[0].id, 1);
+        assert_eq!(unread.len(), 1);
+        assert_eq!(unread[0].id, 2);
+    }
+
+    #[test]
     fn toggles_individual_read_state() {
         let db = Db::in_memory();
         let discovered = crate::feeds::discover::Discovered {
