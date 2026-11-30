@@ -35,6 +35,12 @@ source, article, and read/starred flag. **Import** adds missing sources and
 articles from a backup; existing items are left untouched. The in-app **About
 LenzFeede** panel documents the reader, backup, and keyboard features.
 
+## License
+
+LenzFeede is released under the [MIT License](LICENSE), provided as is with no
+warranty and no guarantee of updates or support. The same text is available in
+the app from the sidebar’s **License** link.
+
 ## Test
 
 ```sh

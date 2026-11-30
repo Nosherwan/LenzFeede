@@ -40,6 +40,7 @@ A personal, local-only desktop news reader built with **Tauri v2**. The user ent
 11. **Data reset**: a danger-zone "Delete all app data" button opens a full warning dialog (role=alertdialog) listing exactly what is removed: every source and article, read/starred history, and local preferences. Confirming securely deletes database rows (`secure_delete`, sequence reset, `VACUUM`) and clears `localStorage`/`sessionStorage`, then reloads the app. Exported JSON backups are separate files and are not touched.
 12. **Backup and restore**: Settings offers Export and Import through native save/open dialogs. Export writes pretty-printed, versioned JSON (`format: "lenzfeede-backup"`, `version: 1`) containing sources (title, feed URL, site URL, provider, position, added time) and articles (source feed URL, external id, title, link, summary, content, image URL, published time, read, starred). Import validates format/version and **merges**: existing source URLs and article external ids are kept unchanged; missing items are inserted in a transaction. A summary banner reports new versus already-present items. Appearance preferences are not part of the backup.
 13. **About**: a sidebar footer action opens an in-app guide covering feed discovery, popular feeds, reading/organising, sharing, appearance, backup/privacy and keyboard shortcuts, with the LenzFeede icon and version.
+14. **License**: a sidebar **License** action opens a license dialog showing the MIT license and a plain-language summary: free of charge, as is, no warranty, no guaranteed support or updates, and no liability to the maximum extent permitted by law. The repository includes the full `LICENSE` file; package/Cargo metadata declare MIT.
 
 ## Implemented extensions
 
@@ -148,6 +149,7 @@ AI features, summaries, recommendations, cloud sync, user accounts, notification
 - [ ] The sidebar can be resized, and the width survives a restart
 - [ ] Export writes a JSON backup; Import restores it into an empty library and safely merges duplicates into a populated one
 - [ ] About LenzFeede explains the main features and shortcuts
+- [ ] License opens the MIT text and no-warranty/liability summary
 - [ ] Data persists across restarts; app works offline with cached articles
 - [ ] Renaming to `com.nosh.lenzfeede`/`lenzfeede.sqlite3` migrates existing data and preferences exactly once
 - [ ] Code follows the specified structure; `invoke` is only called from `lib/api.ts`

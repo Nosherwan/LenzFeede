@@ -29,6 +29,7 @@ interface Props {
   onExportData: () => void;
   onImportData: () => void;
   onAbout: () => void;
+  onLicense: () => void;
 }
 
 const FILTERS: { value: ArticleFilter; label: string }[] = [
@@ -61,6 +62,7 @@ export default function SourceSidebar({
   onExportData,
   onImportData,
   onAbout,
+  onLicense,
 }: Props) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
@@ -358,10 +360,15 @@ export default function SourceSidebar({
           </p>
         </div>
 
-        <button type="button" className="sidebar__about" onClick={onAbout}>
-          <img src="/lenzfeede.png" alt="" width={16} height={16} />
-          <span>About LenzFeede</span>
-        </button>
+        <div className="sidebar__meta-links">
+          <button type="button" className="sidebar__about" onClick={onAbout}>
+            <img src="/lenzfeede.png" alt="" width={16} height={16} />
+            <span>About LenzFeede</span>
+          </button>
+          <button type="button" className="sidebar__about" onClick={onLicense}>
+            License
+          </button>
+        </div>
         <p className="sidebar__hint">j/k move · o open · m read · s star</p>
       </footer>
     </aside>

@@ -28,6 +28,7 @@ function renderSidebar(onDeleteData = vi.fn()) {
       onExportData={vi.fn()}
       onImportData={vi.fn()}
       onAbout={vi.fn()}
+      onLicense={vi.fn()}
     />,
   );
   return onDeleteData;
@@ -72,6 +73,7 @@ describe("SourceSidebar actions", () => {
         onExportData={vi.fn()}
         onImportData={vi.fn()}
         onAbout={vi.fn()}
+        onLicense={vi.fn()}
       />,
     );
 
@@ -126,6 +128,7 @@ describe("SourceSidebar data reset", () => {
         onExportData={vi.fn()}
         onImportData={vi.fn()}
         onAbout={vi.fn()}
+        onLicense={vi.fn()}
       />,
     );
 
@@ -176,6 +179,7 @@ describe("SourceSidebar data reset", () => {
         onExportData={vi.fn()}
         onImportData={vi.fn()}
         onAbout={vi.fn()}
+        onLicense={vi.fn()}
       />,
     );
 
@@ -214,6 +218,7 @@ describe("SourceSidebar data reset", () => {
         onExportData={vi.fn()}
         onImportData={vi.fn()}
         onAbout={vi.fn()}
+        onLicense={vi.fn()}
       />,
     );
 
@@ -226,6 +231,7 @@ describe("SourceSidebar data reset", () => {
     const onExportData = vi.fn();
     const onImportData = vi.fn();
     const onAbout = vi.fn();
+    const onLicense = vi.fn();
 
     render(
       <SourceSidebar
@@ -251,14 +257,17 @@ describe("SourceSidebar data reset", () => {
         onExportData={onExportData}
         onImportData={onImportData}
         onAbout={onAbout}
+        onLicense={onLicense}
       />,
     );
 
     await user.click(screen.getByRole("button", { name: "Export data" }));
     await user.click(screen.getByRole("button", { name: "Import data" }));
     await user.click(screen.getByRole("button", { name: /About LenzFeede/ }));
+    await user.click(screen.getByRole("button", { name: "License" }));
 
     expect(onExportData).toHaveBeenCalled();
     expect(onImportData).toHaveBeenCalled();
     expect(onAbout).toHaveBeenCalled();
+    expect(onLicense).toHaveBeenCalled();
   });

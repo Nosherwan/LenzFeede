@@ -564,6 +564,13 @@ body.sidebar-resizing {
   font-size: 0.7rem;
 }
 
+.sidebar__meta-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+}
+
 .sidebar__about {
   display: flex;
   align-items: center;
@@ -1070,6 +1077,48 @@ body.sidebar-resizing {
   border-radius: 8px;
   background: var(--surface-muted);
   object-fit: cover;
+}
+
+/* ---------- License ---------- */
+
+.modal--license {
+  width: min(640px, 100%);
+  max-height: min(88vh, 760px);
+}
+
+.license__body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.license__summary {
+  padding: 11px 13px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface-muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.license__text {
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  color: var(--muted);
+  font-family: var(--font-body);
+  font-size: 0.76rem;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.license__footer {
+  display: flex;
+  justify-content: flex-end;
 }
 
 /* ---------- Delete all data ---------- */

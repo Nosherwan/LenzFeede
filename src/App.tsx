@@ -52,6 +52,7 @@ import PopularFeedsPanel from "./features/sources/PopularFeedsPanel";
 import SourceSidebar from "./features/sources/SourceSidebar";
 import AboutPanel from "./features/about/AboutPanel";
 import DeleteDataPanel from "./features/about/DeleteDataPanel";
+import LicensePanel from "./features/about/LicensePanel";
 
 function countLabel(count: number, singular: string): string {
   return `${count.toLocaleString()} ${count === 1 ? singular : `${singular}s`}`;
@@ -76,6 +77,7 @@ export default function App() {
   const [addOpen, setAddOpen] = useState(false);
   const [popularOpen, setPopularOpen] = useState(false);
   const [aboutOpen, setAboutOpen] = useState(false);
+  const [licenseOpen, setLicenseOpen] = useState(false);
   const [deleteDataOpen, setDeleteDataOpen] = useState(false);
   const [dataBusy, setDataBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -410,7 +412,7 @@ export default function App() {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      if (addOpen || popularOpen || aboutOpen || deleteDataOpen || reader !== null) {
+      if (addOpen || popularOpen || aboutOpen || licenseOpen || deleteDataOpen || reader !== null) {
         return;
       }
       const target = event.target;
@@ -458,7 +460,7 @@ export default function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [addOpen, popularOpen, aboutOpen, deleteDataOpen, articles, focusedId, markArticleRead, openArticle, reader, toggleStar]);
+  }, [addOpen, popularOpen, aboutOpen, licenseOpen, deleteDataOpen, articles, focusedId, markArticleRead, openArticle, reader, toggleStar]);
 
   useEffect(() => {
     if (focusedId === null) {
@@ -555,6 +557,7 @@ export default function App() {
         onExportData={() => void handleExportData()}
         onImportData={() => void handleImportData()}
         onAbout={() => setAboutOpen(true)}
+        onLicense={() => setLicenseOpen(true)}
       />
 
       <div
@@ -689,6 +692,8 @@ export default function App() {
       )}
 
       {aboutOpen && <AboutPanel onClose={() => setAboutOpen(false)} />}
+
+      {licenseOpen && <LicensePanel onClose={() => setLicenseOpen(false)} />}
 
       {deleteDataOpen && (
         <DeleteDataPanel

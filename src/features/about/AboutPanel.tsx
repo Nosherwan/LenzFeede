@@ -134,7 +134,7 @@ export default function AboutPanel({ onClose }: Props) {
             >
               Feeder
             </button>
-            . Built for personal, local reading.
+            . Released under the MIT License. Built for personal, local reading.
           </p>
         </div>
 
