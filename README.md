@@ -9,11 +9,15 @@ Latest release: <https://github.com/Nosherwan/LenzFeede/releases/latest>
 
 | Platform | Download |
 | --- | --- |
-| macOS arm64 | [LenzFeede_0.1.0_aarch64.dmg](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.0/LenzFeede_0.1.0_aarch64.dmg) |
-| Windows x64 | [LenzFeede_0.1.0_x64-setup.exe](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.0/LenzFeede_0.1.0_x64-setup.exe) |
-| Linux x86_64 | [LenzFeede_0.1.0_amd64.deb](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.0/LenzFeede_0.1.0_amd64.deb) |
+| macOS arm64 | [LenzFeede_0.1.1_aarch64.dmg](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.1/LenzFeede_0.1.1_aarch64.dmg) |
+| Windows x64 | [LenzFeede_0.1.1_x64-setup.exe](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.1/LenzFeede_0.1.1_x64-setup.exe) |
+| Linux x86_64 | [LenzFeede_0.1.1_amd64.deb](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.1/LenzFeede_0.1.1_amd64.deb) |
 
-The builds are unsigned, so macOS Gatekeeper and Windows SmartScreen may warn.
+The builds are not notarized or signed with a paid developer certificate. The macOS app is ad-hoc signed so its bundle verifies correctly, but Gatekeeper may still require approval on first launch. Windows SmartScreen may warn.
+
+### macOS first launch
+
+Open the DMG, drag LenzFeede to Applications, and launch it. If macOS blocks the first launch, open **System Settings → Privacy & Security**, click **Open Anyway**, then confirm. You only need to do this once.
 
 ## Prerequisites
 
@@ -115,6 +119,6 @@ SDKROOT=/path/to/MacOSX.sdk npm run tauri build
 Outputs:
 
 - `src-tauri/target/release/bundle/macos/LenzFeede.app`
-- `src-tauri/target/release/bundle/dmg/LenzFeede_0.1.0_aarch64.dmg`
+- `src-tauri/target/release/bundle/dmg/LenzFeede_0.1.1_aarch64.dmg`
 
 Frontend-only build: `npm run build`.

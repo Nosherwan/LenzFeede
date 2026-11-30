@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "LenzFeede",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "com.nosh.lenzfeede",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -30,6 +30,9 @@
     "copyright": "Copyright © 2026 nosh",
     "license": "Proprietary",
     "licenseFile": "../LICENSE.txt",
+    "macOS": {
+      "signingIdentity": "-"
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

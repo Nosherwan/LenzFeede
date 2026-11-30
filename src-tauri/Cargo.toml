@@ -1,6 +1,6 @@
 [package]
 name = "lenzfeede"
-version = "0.1.0"
+version = "0.1.1"
 description = "A personal, local-only news reader"
 authors = ["nosh"]
 license-file = "../LICENSE.txt"
