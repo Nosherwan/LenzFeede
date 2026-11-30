@@ -7,8 +7,9 @@ describe("LicensePanel", () => {
   it("shows the MIT warranty and liability disclaimer", () => {
     render(<LicensePanel onClose={vi.fn()} />);
 
-    expect(screen.getByRole("heading", { name: "MIT License" })).toBeInTheDocument();
-    expect(screen.getByText(/provided free of charge and as is/i)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Freeware EULA" })).toBeInTheDocument();
+    expect(screen.getByText(/free to install and use/i)).toBeInTheDocument();
+expect(screen.getByText(/Resale or redistribution is not permitted/i)).toBeInTheDocument();
     expect(screen.getByText(/no liability for bugs, data loss/i)).toBeInTheDocument();
     expect(screen.getByText(/THE SOFTWARE IS PROVIDED "AS IS"/)).toBeInTheDocument();
     expect(screen.getByText(/Copyright \(c\) 2026 nosh/)).toBeInTheDocument();

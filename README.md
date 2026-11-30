@@ -37,9 +37,10 @@ LenzFeede** panel documents the reader, backup, and keyboard features.
 
 ## License
 
-LenzFeede is released under the [MIT License](LICENSE), provided as is with no
-warranty and no guarantee of updates or support. The same text is available in
-the app from the sidebar’s **License** link.
+LenzFeede binaries are freeware under the [LenzFeede End User License
+Agreement](LICENSE.txt): personal install/use only, no resale or redistribution,
+provided as is with no warranty, support, or update guarantee. The same text is
+available in the app from the sidebar’s **License** link.
 
 ## Test
 

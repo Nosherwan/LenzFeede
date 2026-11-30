@@ -3,7 +3,7 @@ name = "lenzfeede"
 version = "0.1.0"
 description = "A personal, local-only news reader"
 authors = ["nosh"]
-license = "MIT"
+license-file = "../LICENSE.txt"
 edition = "2024"
 
 [lib]

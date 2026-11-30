@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import licenseText from "../../../LICENSE?raw";
+import licenseText from "../../../LICENSE.txt?raw";
 
 interface Props {
   onClose: () => void;
@@ -35,8 +35,8 @@ export default function LicensePanel({ onClose }: Props) {
         <header className="modal__header">
           <div>
             <p className="eyebrow">Legal</p>
-            <h2 id="license-title">MIT License</h2>
-            <p className="modal__subtitle">Copyright © 2026 nosh</p>
+            <h2 id="license-title">Freeware EULA</h2>
+            <p className="modal__subtitle">LenzFeede End User License Agreement · Copyright © 2026 nosh</p>
           </div>
           <button type="button" className="icon-button" onClick={onClose} aria-label="Close">
             ×
@@ -45,10 +45,11 @@ export default function LicensePanel({ onClose }: Props) {
 
         <div className="license__body">
           <p className="license__summary">
-            LenzFeede is provided free of charge and as is. It comes with no warranty and no
-            guarantee of support or future updates. To the maximum extent permitted by
-            law, the author accepts no liability for bugs, data loss, or other damages
-            arising from its use.
+            LenzFeede is free to install and use under a personal, non-transferable
+            license. It is provided as is, with no warranty and no guarantee of support or
+            future updates. Resale or redistribution is not permitted. To the maximum
+            extent permitted by law, the author accepts no liability for bugs, data loss,
+            or other damages arising from its use.
           </p>
           <pre className="license__text">{licenseText}</pre>
         </div>

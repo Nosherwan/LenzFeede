@@ -134,7 +134,7 @@ export default function AboutPanel({ onClose }: Props) {
             >
               Feeder
             </button>
-            . Released under the MIT License. Built for personal, local reading.
+            . Released as freeware under the LenzFeede End User License Agreement. Built for personal, local reading.
           </p>
         </div>
 
