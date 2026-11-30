@@ -6,6 +6,7 @@ use crate::db::{articles, sources, Db};
 use crate::error::AppResult;
 use crate::feeds::http::{HttpClient, ReqwestClient};
 use crate::feeds::{discover, fetch, parse, preview};
+use crate::backup::{self, ExportSummary, ImportSummary};
 use crate::models::{Article, ArticleQuery, PopularFeed, Preview, RefreshReport, Source};
 
 pub struct AppState {
@@ -106,6 +107,16 @@ pub async fn refresh(state: State<'_, AppState>) -> AppResult<RefreshReport> {
 #[tauri::command]
 pub fn clear_data(state: State<'_, AppState>) -> AppResult<()> {
     state.db.clear()
+}
+
+#[tauri::command]
+pub fn export_data(state: State<'_, AppState>, path: String) -> AppResult<ExportSummary> {
+    backup::export_to_path(&state.db, std::path::Path::new(&path), now_ms())
+}
+
+#[tauri::command]
+pub fn import_data(state: State<'_, AppState>, path: String) -> AppResult<ImportSummary> {
+    backup::import_from_path(&state.db, std::path::Path::new(&path), now_ms())
 }
 
 /// Lazy fallback for cards whose feed carries no image.

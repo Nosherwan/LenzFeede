@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import SourceSidebar from "./SourceSidebar";
 
-function renderSidebar(onClearData = vi.fn()) {
+function renderSidebar(onDeleteData = vi.fn()) {
   render(
     <SourceSidebar
       sources={[]}
@@ -18,15 +18,19 @@ function renderSidebar(onClearData = vi.fn()) {
       onRemove={vi.fn()}
       onRename={vi.fn()}
       onMarkSourceRead={vi.fn()}
-      onClearData={onClearData}
+      onDeleteData={onDeleteData}
       refreshMinutes={0}
       onRefreshMinutesChange={vi.fn()}
       onReorder={vi.fn()}
       hideRead={false}
       onHideReadChange={vi.fn()}
+      dataBusy={false}
+      onExportData={vi.fn()}
+      onImportData={vi.fn()}
+      onAbout={vi.fn()}
     />,
   );
-  return onClearData;
+  return onDeleteData;
 }
 
 describe("SourceSidebar actions", () => {
@@ -58,12 +62,16 @@ describe("SourceSidebar actions", () => {
         onRemove={vi.fn()}
         onRename={vi.fn()}
         onMarkSourceRead={onMarkSourceRead}
-        onClearData={vi.fn()}
+        onDeleteData={vi.fn()}
         refreshMinutes={0}
         onRefreshMinutesChange={vi.fn()}
         onReorder={vi.fn()}
         hideRead={false}
         onHideReadChange={vi.fn()}
+        dataBusy={false}
+        onExportData={vi.fn()}
+        onImportData={vi.fn()}
+        onAbout={vi.fn()}
       />,
     );
 
@@ -73,21 +81,14 @@ describe("SourceSidebar actions", () => {
 });
 
 describe("SourceSidebar data reset", () => {
-  it("requires confirmation before deleting", async () => {
+  it("opens the destructive confirmation instead of deleting directly", async () => {
     const user = userEvent.setup();
-    const onClearData = renderSidebar();
+    const onDeleteData = renderSidebar();
 
-    await user.click(screen.getByRole("button", { name: "Clear all data" }));
-    expect(onClearData).not.toHaveBeenCalled();
-
-    await user.click(screen.getByRole("button", { name: "Cancel" }));
-    expect(onClearData).not.toHaveBeenCalled();
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("button", { name: "Clear all data" }));
-    await user.click(screen.getByRole("button", { name: "Delete" }));
-    expect(onClearData).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole("button", { name: "Delete all app data" }));
+    expect(onDeleteData).toHaveBeenCalledTimes(1);
   });
+});
 
   it("reorders sources on drop", () => {
     const onReorder = vi.fn();
@@ -115,12 +116,16 @@ describe("SourceSidebar data reset", () => {
         onRemove={vi.fn()}
         onRename={vi.fn()}
         onMarkSourceRead={vi.fn()}
-        onClearData={vi.fn()}
+        onDeleteData={vi.fn()}
         refreshMinutes={0}
         onRefreshMinutesChange={vi.fn()}
         onReorder={onReorder}
         hideRead={false}
         onHideReadChange={vi.fn()}
+        dataBusy={false}
+        onExportData={vi.fn()}
+        onImportData={vi.fn()}
+        onAbout={vi.fn()}
       />,
     );
 
@@ -161,12 +166,16 @@ describe("SourceSidebar data reset", () => {
         onRemove={vi.fn()}
         onRename={vi.fn()}
         onMarkSourceRead={vi.fn()}
-        onClearData={vi.fn()}
+        onDeleteData={vi.fn()}
         refreshMinutes={0}
         onRefreshMinutesChange={vi.fn()}
         onReorder={vi.fn()}
         hideRead={false}
         onHideReadChange={onHideReadChange}
+        dataBusy={false}
+        onExportData={vi.fn()}
+        onImportData={vi.fn()}
+        onAbout={vi.fn()}
       />,
     );
 
@@ -195,16 +204,61 @@ describe("SourceSidebar data reset", () => {
         onRemove={vi.fn()}
         onRename={vi.fn()}
         onMarkSourceRead={vi.fn()}
-        onClearData={vi.fn()}
+        onDeleteData={vi.fn()}
         refreshMinutes={0}
         onRefreshMinutesChange={vi.fn()}
         onReorder={vi.fn()}
         hideRead={false}
         onHideReadChange={vi.fn()}
+        dataBusy={false}
+        onExportData={vi.fn()}
+        onImportData={vi.fn()}
+        onAbout={vi.fn()}
       />,
     );
 
     await user.click(screen.getByRole("button", { name: /Popular feeds/ }));
     expect(onExplorePopular).toHaveBeenCalled();
   });
-});
+
+  it("exposes export, import and about actions", async () => {
+    const user = userEvent.setup();
+    const onExportData = vi.fn();
+    const onImportData = vi.fn();
+    const onAbout = vi.fn();
+
+    render(
+      <SourceSidebar
+        sources={[]}
+        selectedId={null}
+        filter="all"
+        refreshing={false}
+        onSelectSource={vi.fn()}
+        onSelectFilter={vi.fn()}
+        onAdd={vi.fn()}
+        onExplorePopular={vi.fn()}
+        onRefresh={vi.fn()}
+        onRemove={vi.fn()}
+        onRename={vi.fn()}
+        onMarkSourceRead={vi.fn()}
+        onDeleteData={vi.fn()}
+        refreshMinutes={0}
+        onRefreshMinutesChange={vi.fn()}
+        onReorder={vi.fn()}
+        hideRead={false}
+        onHideReadChange={vi.fn()}
+        dataBusy={false}
+        onExportData={onExportData}
+        onImportData={onImportData}
+        onAbout={onAbout}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Export data" }));
+    await user.click(screen.getByRole("button", { name: "Import data" }));
+    await user.click(screen.getByRole("button", { name: /About LenzFeede/ }));
+
+    expect(onExportData).toHaveBeenCalled();
+    expect(onImportData).toHaveBeenCalled();
+    expect(onAbout).toHaveBeenCalled();
+  });

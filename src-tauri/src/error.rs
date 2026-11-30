@@ -41,13 +41,29 @@ impl AppError {
 
     pub fn message(&self) -> String {
         match self {
-            AppError::InvalidUrl(_) => {
-                "That doesn’t look like a web address. Try a full URL such as https://example.com."
-                    .to_string()
+            AppError::InvalidUrl(reason) => {
+                if reason == "the address is empty" {
+                    "Enter a website address, such as https://example.com.".to_string()
+                } else if reason.contains("only http") {
+                    "Use an http:// or https:// web address.".to_string()
+                } else if reason.contains("host") {
+                    "That address is missing a website name.".to_string()
+                } else {
+                    "That doesn’t look like a web address. Try a full URL such as https://example.com."
+                        .to_string()
+                }
             }
             AppError::InvalidInput(reason) => reason.clone(),
-            AppError::Unreachable(_) => {
-                "Couldn’t reach the site. Check your internet connection, then try again.".to_string()
+            AppError::Unreachable(reason) => {
+                let reason = reason.to_ascii_lowercase();
+                if reason.contains("certificate") {
+                    "Couldn’t make a secure connection to the site.".to_string()
+                } else if reason.contains("dns") || reason.contains("resolve") {
+                    "The site’s address couldn’t be found. Check the feed URL.".to_string()
+                } else {
+                    "Couldn’t reach the site. Check your internet connection, then try again."
+                        .to_string()
+                }
             }
             AppError::Timeout => {
                 "The site didn’t respond in time. It may be down or slow; try again in a moment."
@@ -83,13 +99,19 @@ impl AppError {
                 "We couldn’t find an RSS feed at that address. Try the site’s home page or paste the feed URL directly."
                     .to_string()
             }
-            AppError::InvalidFeed(_) => {
+            AppError::InvalidFeed(reason) => {
+                let _ = reason;
+                #[cfg(debug_assertions)]
+                eprintln!("invalid feed: {reason}");
                 "That address didn’t return a readable feed. It may have moved or stopped publishing RSS."
                     .to_string()
             }
             AppError::DuplicateSource => "That feed is already in your sources.".to_string(),
             AppError::NotFound(reason) => reason.clone(),
-            AppError::Db(_) => {
+            AppError::Db(reason) => {
+                let _ = reason;
+                #[cfg(debug_assertions)]
+                eprintln!("database error: {reason}");
                 "The app couldn’t read its local data. Restart the app and try again.".to_string()
             }
         }

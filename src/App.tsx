@@ -6,11 +6,14 @@ import {
   type CSSProperties,
   type PointerEvent as ReactPointerEvent,
 } from "react";
+import { open, save } from "@tauri-apps/plugin-dialog";
 import {
   clearData,
+  exportData,
   getArticle,
   getArticles,
   getSources,
+  importData,
   markAllRead,
   markRead,
   markSourceRead,
@@ -29,7 +32,6 @@ import {
 import { openExternal } from "./lib/open";
 import {
   clampSidebarWidth,
-  clearPreferences,
   DEFAULT_SIDEBAR_WIDTH,
   getHideRead,
   getRefreshMinutes,
@@ -48,6 +50,12 @@ import ReaderPanel from "./features/reader/ReaderPanel";
 import AddSourcePanel from "./features/sources/AddSourcePanel";
 import PopularFeedsPanel from "./features/sources/PopularFeedsPanel";
 import SourceSidebar from "./features/sources/SourceSidebar";
+import AboutPanel from "./features/about/AboutPanel";
+import DeleteDataPanel from "./features/about/DeleteDataPanel";
+
+function countLabel(count: number, singular: string): string {
+  return `${count.toLocaleString()} ${count === 1 ? singular : `${singular}s`}`;
+}
 
 const FILTER_LABELS: Record<ArticleFilter, string> = {
   all: "All articles",
@@ -67,6 +75,10 @@ export default function App() {
   const [banner, setBanner] = useState<string | null>(null);
   const [addOpen, setAddOpen] = useState(false);
   const [popularOpen, setPopularOpen] = useState(false);
+  const [aboutOpen, setAboutOpen] = useState(false);
+  const [deleteDataOpen, setDeleteDataOpen] = useState(false);
+  const [dataBusy, setDataBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [reader, setReader] = useState<Article | null>(null);
   const [readerLoading, setReaderLoading] = useState(false);
   const [focusedId, setFocusedId] = useState<number | null>(null);
@@ -150,6 +162,86 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [refreshMinutes, handleRefresh]);
 
+  useEffect(() => {
+    if (notice === null) {
+      return;
+    }
+    const timer = window.setTimeout(() => setNotice(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  const handleExportData = async () => {
+    setDataBusy(true);
+    setBanner(null);
+    try {
+      const path = await save({
+        title: "Export LenzFeede data",
+        defaultPath: `LenzFeede-backup-${new Date().toISOString().slice(0, 10)}.json`,
+        filters: [{ name: "LenzFeede backup", extensions: ["json"] }],
+      });
+      if (path === null) {
+        return;
+      }
+      const summary = await exportData(path);
+      const name = path.split(/[\\/]/).pop() ?? path;
+      setNotice(
+        `Saved ${name} — ${countLabel(summary.sources, "source")} and ${countLabel(
+          summary.articles,
+          "article",
+        )}.`,
+      );
+    } catch (error) {
+      setBanner(toAppError(error).message);
+    } finally {
+      setDataBusy(false);
+    }
+  };
+
+  const handleImportData = async () => {
+    setDataBusy(true);
+    setBanner(null);
+    try {
+      const path = await open({
+        title: "Import LenzFeede backup",
+        multiple: false,
+        directory: false,
+        filters: [{ name: "LenzFeede backup", extensions: ["json"] }],
+      });
+      if (typeof path !== "string") {
+        return;
+      }
+      const summary = await importData(path);
+      await loadSources();
+      setSelectedSourceId(null);
+      setFilter("all");
+      await loadArticles({ sourceId: null, filter: "all" });
+      if (summary.sourcesAdded + summary.articlesAdded === 0) {
+        setNotice("Nothing new to import — this backup is already in your library.");
+      } else {
+        const parts = [
+          summary.sourcesAdded > 0
+            ? `${countLabel(summary.sourcesAdded, "new source")}`
+            : null,
+          summary.articlesAdded > 0
+            ? `${countLabel(summary.articlesAdded, "new article")}`
+            : null,
+        ].filter((part): part is string => part !== null);
+        const existing = summary.sourcesExisting + summary.articlesExisting;
+        setNotice(
+          `Imported ${parts.join(" and ")}.${
+            existing > 0
+              ? ` ${countLabel(existing, "existing item")} left unchanged.`
+              : ""
+          }`,
+        );
+      }
+    } catch (error) {
+      setBanner(toAppError(error).message);
+    } finally {
+      setDataBusy(false);
+    }
+  };
+
   const handleRemove = async (id: number) => {
     try {
       await removeSource(id);
@@ -192,22 +284,19 @@ export default function App() {
     }
   };
 
-  const handleClearData = async () => {
-    try {
-      await clearData();
-      clearPreferences();
-      setSources([]);
-      setArticles([]);
-      setSelectedSourceId(null);
-      setFilter("all");
-      setReader(null);
-      setRefreshErrors([]);
-      setBanner(null);
-      // Reboot the webview so theme/accent reset to their stored defaults.
-      window.location.reload();
-    } catch (error) {
-      setBanner(toAppError(error).message);
-    }
+  const handleDeleteAllData = async () => {
+    await clearData();
+    window.localStorage.clear();
+    window.sessionStorage.clear();
+    setSources([]);
+    setArticles([]);
+    setSelectedSourceId(null);
+    setFilter("all");
+    setReader(null);
+    setRefreshErrors([]);
+    setBanner(null);
+    // Reboot the webview so theme/accent reset to their stored defaults.
+    window.location.reload();
   };
 
   const handleAdded = async (source: Source) => {
@@ -321,7 +410,7 @@ export default function App() {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      if (addOpen || popularOpen || reader !== null) {
+      if (addOpen || popularOpen || aboutOpen || deleteDataOpen || reader !== null) {
         return;
       }
       const target = event.target;
@@ -369,7 +458,7 @@ export default function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [addOpen, popularOpen, articles, focusedId, markArticleRead, openArticle, reader, toggleStar]);
+  }, [addOpen, popularOpen, aboutOpen, deleteDataOpen, articles, focusedId, markArticleRead, openArticle, reader, toggleStar]);
 
   useEffect(() => {
     if (focusedId === null) {
@@ -450,7 +539,7 @@ export default function App() {
         onRemove={(id) => void handleRemove(id)}
         onRename={(id, title) => void handleRename(id, title)}
         onMarkSourceRead={(id) => void handleMarkSourceRead(id)}
-        onClearData={() => void handleClearData()}
+        onDeleteData={() => setDeleteDataOpen(true)}
         onReorder={(ids) => void handleReorder(ids)}
         refreshMinutes={refreshMinutes}
         onRefreshMinutesChange={(minutes) => {
@@ -462,6 +551,10 @@ export default function App() {
           setHideRead(value);
           saveHideRead(value);
         }}
+        dataBusy={dataBusy}
+        onExportData={() => void handleExportData()}
+        onImportData={() => void handleImportData()}
+        onAbout={() => setAboutOpen(true)}
       />
 
       <div
@@ -551,6 +644,15 @@ export default function App() {
             </div>
           )}
 
+          {notice !== null && (
+            <div className="banner banner--success" role="status">
+              <p>{notice}</p>
+              <button type="button" className="button" onClick={() => setNotice(null)}>
+                Dismiss
+              </button>
+            </div>
+          )}
+
           {banner !== null && (
             <div className="banner banner--error" role="alert">
               <p>{banner}</p>
@@ -583,6 +685,15 @@ export default function App() {
           sources={sources}
           onClose={() => setPopularOpen(false)}
           onAdded={(source) => void handleAdded(source)}
+        />
+      )}
+
+      {aboutOpen && <AboutPanel onClose={() => setAboutOpen(false)} />}
+
+      {deleteDataOpen && (
+        <DeleteDataPanel
+          onCancel={() => setDeleteDataOpen(false)}
+          onConfirm={handleDeleteAllData}
         />
       )}
 

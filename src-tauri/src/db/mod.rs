@@ -39,11 +39,13 @@ impl Db {
         migrations::migrate(conn)
     }
 
-    /// Remove every source and article. Used before moving the app to another
-    /// machine so a copied database carries no reading history.
+    /// Remove every source/article and compact the file. `secure_delete`
+    /// overwrites freed pages before `VACUUM` rebuilds the database.
     pub fn clear(&self) -> AppResult<()> {
         self.with(|conn| {
-            conn.execute("DELETE FROM sources", [])?;
+            conn.execute_batch(
+                "PRAGMA secure_delete = ON;                  DELETE FROM sources;                  DELETE FROM sqlite_sequence;                  VACUUM;",
+            )?;
             Ok(())
         })
     }
@@ -358,6 +360,11 @@ mod tests {
             })
             .unwrap();
         assert_eq!(counts, (0, 0));
+
+        let sequences: i64 = db
+            .with(|conn| Ok(conn.query_row("SELECT COUNT(*) FROM sqlite_sequence", [], |row| row.get(0))?))
+            .unwrap();
+        assert_eq!(sequences, 0);
     }
 
     #[test]

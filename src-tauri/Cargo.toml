@@ -30,6 +30,7 @@ scraper = "0.29"
 quick-xml = "0.42"
 rusqlite = { version = "0.43", features = ["bundled"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+tauri-plugin-dialog = "2"
 
 [dev-dependencies]
 wiremock = "0.6"

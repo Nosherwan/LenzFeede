@@ -16,6 +16,13 @@ npm install
 npm run tauri dev
 ```
 
+## Backups
+
+Settings → **Backup** → **Export** writes a versioned JSON file containing every
+source, article, and read/starred flag. **Import** adds missing sources and
+articles from a backup; existing items are left untouched. The in-app **About
+LenzFeede** panel documents the reader, backup, and keyboard features.
+
 ## Test
 
 ```sh

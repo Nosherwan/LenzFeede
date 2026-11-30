@@ -37,7 +37,9 @@ A personal, local-only desktop news reader built with **Tauri v2**. The user ent
 8. **Theme**: light and dark themes, both fully designed (not just inverted). A toggle offers System / Light / Dark, defaults to System, and the choice persists. Implement with CSS variables on a `data-theme` attribute; no hard-coded colors outside the variable definitions. Ensure readable contrast in both themes.
 9. **Animations**: subtle, CSS-only (no animation libraries), about 150-300 ms with ease-out easing. Use them for: card hover lift/shadow, card fade-in on load (light stagger), reader panel slide-in, share menu and preview panel fade/scale, loading skeletons or spinner, theme color transition. Animate only `transform` and `opacity` where possible, and respect `prefers-reduced-motion` by disabling them.
 10. **Misc**: star/unstar, toggle an individual card read/unread, filter "Unread" / "Read" / "Starred", and a persisted "Hide read in All" setting. OPML import/export is **not** required.
-11. **Data reset**: a "Clear all data" button in the sidebar footer asks for confirmation and deletes every source and article from SQLite, so a database copied to another machine carries no reading history.
+11. **Data reset**: a danger-zone "Delete all app data" button opens a full warning dialog (role=alertdialog) listing exactly what is removed: every source and article, read/starred history, and local preferences. Confirming securely deletes database rows (`secure_delete`, sequence reset, `VACUUM`) and clears `localStorage`/`sessionStorage`, then reloads the app. Exported JSON backups are separate files and are not touched.
+12. **Backup and restore**: Settings offers Export and Import through native save/open dialogs. Export writes pretty-printed, versioned JSON (`format: "lenzfeede-backup"`, `version: 1`) containing sources (title, feed URL, site URL, provider, position, added time) and articles (source feed URL, external id, title, link, summary, content, image URL, published time, read, starred). Import validates format/version and **merges**: existing source URLs and article external ids are kept unchanged; missing items are inserted in a transaction. A summary banner reports new versus already-present items. Appearance preferences are not part of the backup.
+13. **About**: a sidebar footer action opens an in-app guide covering feed discovery, popular feeds, reading/organising, sharing, appearance, backup/privacy and keyboard shortcuts, with the LenzFeede icon and version.
 
 ## Implemented extensions
 
@@ -82,10 +84,11 @@ src-tauri/src/
   error.rs             one AppError type, serializable to the frontend
   db/                  connection, migrations, repository functions
   feeds/               discover.rs, fetch.rs, parse.rs, popular.rs, preview.rs
+  backup.rs            versioned JSON export/import; merge-safe transaction
 src/
   lib/api.ts           the ONLY place that calls `invoke`; typed wrappers
   lib/shareTargets.ts  share targets as data: { id, label, urlTemplate }
-  features/            sources/, articles/, reader/, share/, theme/
+  features/            sources/, articles/, reader/, share/, theme/, about/
   components/          small shared UI pieces
   styles/              variables.css (theme tokens), base.css, animations.css
 ```
@@ -102,7 +105,7 @@ Rules:
 
 Tests are required and must run offline with no real network access.
 
-- **Rust** (`cargo test`): unit tests for feed discovery (feed URL directly, `<link rel="alternate">`, common-path fallback, parallel origin probes after unreachable/HTTP failures, nothing found), RSS/Atom/JSON Feed parsing (using small fixture files in `src-tauri/tests/fixtures/`), image extraction fallbacks, HTML stripping, and `preview_source` success/failure cases. DB tests use in-memory SQLite and cover migrations, de-duplication on re-fetch, and read/starred state. Use the fake `HttpClient` (or `wiremock`/`httpmock`) for HTTP.
+- **Rust** (`cargo test`): unit tests for feed discovery (feed URL directly, `<link rel="alternate">`, common-path fallback, parallel origin probes after unreachable/HTTP failures, nothing found), RSS/Atom/JSON Feed parsing (using small fixture files in `src-tauri/tests/fixtures/`), image extraction fallbacks, HTML stripping, and `preview_source` success/failure cases. DB tests use in-memory SQLite and cover migrations, de-duplication on re-fetch, read/starred state, and JSON backup round-trips (including merge and invalid files). Use the fake `HttpClient` (or `wiremock`/`httpmock`) for HTTP.
 - **Frontend** (`npm test`, Vitest + React Testing Library): tests for the add-source preview flow (loading, success, error, nothing saved until "Add"), share URL generation, theme toggle persistence, and magazine grid rendering from sample data. Mock `lib/api.ts`.
 - No end-to-end or visual tests.
 - Add or update tests together with each feature; do not leave failing or skipped tests.
@@ -136,12 +139,14 @@ AI features, summaries, recommendations, cloud sync, user accounts, notification
 - [ ] All share actions open the correct pre-filled URL
 - [ ] A blocked site preview is labelled "via Google News" or "via Bing News" and nothing is saved before Add
 - [ ] Image-less feeds show og:image art in the preview and persist resolved images for later launches
-- [ ] "Clear all data" removes every source and article and stays empty after restart
+- [ ] "Delete all app data" shows the full warning, removes every source/article and local preference, and stays empty after restart
 - [ ] Each source shows a favicon (or initial fallback), can be marked fully read, and can be dragged to reorder persistently
 - [ ] Each card can be toggled read/unread without opening the reader
 - [ ] Read filter lists read articles, and Hide-read in All persists across restarts
 - [ ] Popular feeds opens a live top-100 list, filters by name/site, and adds a feed without leaving the modal
 - [ ] The sidebar can be resized, and the width survives a restart
+- [ ] Export writes a JSON backup; Import restores it into an empty library and safely merges duplicates into a populated one
+- [ ] About LenzFeede explains the main features and shortcuts
 - [ ] Data persists across restarts; app works offline with cached articles
 - [ ] Code follows the specified structure; `invoke` is only called from `lib/api.ts`
 - [ ] `npm run test:all` passes offline (Rust and frontend suites)

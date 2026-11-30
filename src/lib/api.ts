@@ -27,6 +27,18 @@ export interface Article {
   starred: boolean;
 }
 
+export interface ExportSummary {
+  sources: number;
+  articles: number;
+}
+
+export interface ImportSummary {
+  sourcesAdded: number;
+  sourcesExisting: number;
+  articlesAdded: number;
+  articlesExisting: number;
+}
+
 export interface PopularFeed {
   rank: number;
   title: string;
@@ -95,6 +107,14 @@ export function previewSource(url: string): Promise<Preview> {
 
 export function addSource(url: string): Promise<Source> {
   return invoke<Source>("add_source", { url });
+}
+
+export function exportData(path: string): Promise<ExportSummary> {
+  return invoke<ExportSummary>("export_data", { path });
+}
+
+export function importData(path: string): Promise<ImportSummary> {
+  return invoke<ImportSummary>("import_data", { path });
 }
 
 export function getPopularFeeds(): Promise<PopularFeed[]> {

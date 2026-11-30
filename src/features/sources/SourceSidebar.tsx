@@ -19,12 +19,16 @@ interface Props {
   onRemove: (id: number) => void;
   onRename: (id: number, title: string) => void;
   onMarkSourceRead: (id: number) => void;
-  onClearData: () => void;
+  onDeleteData: () => void;
   onReorder: (ids: number[]) => void;
   refreshMinutes: RefreshMinutes;
   onRefreshMinutesChange: (minutes: RefreshMinutes) => void;
   hideRead: boolean;
   onHideReadChange: (value: boolean) => void;
+  dataBusy: boolean;
+  onExportData: () => void;
+  onImportData: () => void;
+  onAbout: () => void;
 }
 
 const FILTERS: { value: ArticleFilter; label: string }[] = [
@@ -47,16 +51,19 @@ export default function SourceSidebar({
   onRemove,
   onRename,
   onMarkSourceRead,
-  onClearData,
+  onDeleteData,
   onReorder,
   refreshMinutes,
   onRefreshMinutesChange,
   hideRead,
   onHideReadChange,
+  dataBusy,
+  onExportData,
+  onImportData,
+  onAbout,
 }: Props) {
   const [editingId, setEditingId] = useState<number | null>(null);
   const [draft, setDraft] = useState("");
-  const [confirmClear, setConfirmClear] = useState(false);
   const [dragId, setDragId] = useState<number | null>(null);
   const [overId, setOverId] = useState<number | null>(null);
   const dragIdRef = useRef<number | null>(null);
@@ -306,40 +313,55 @@ export default function SourceSidebar({
               <option value={60}>60 min</option>
             </select>
           </label>
+
+          <div className="sidebar__setting">
+            <span>Backup</span>
+            <div className="sidebar__data-actions">
+              <button
+                type="button"
+                className="icon-button"
+                onClick={onExportData}
+                disabled={dataBusy}
+                aria-label="Export data"
+                title="Export sources and articles to a JSON file"
+              >
+                Export
+              </button>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={onImportData}
+                disabled={dataBusy}
+                aria-label="Import data"
+                title="Add missing sources and articles from a backup"
+              >
+                Import
+              </button>
+            </div>
+          </div>
         </section>
 
         <ThemeToggle />
         <AccentPicker />
 
-        {confirmClear ? (
-          <div className="sidebar__confirm" role="alertdialog" aria-label="Confirm data deletion">
-            <p>Delete all sources and articles from this device?</p>
-            <div className="sidebar__confirm-actions">
-              <button
-                type="button"
-                className="button button--danger"
-                onClick={() => {
-                  setConfirmClear(false);
-                  onClearData();
-                }}
-              >
-                Delete
-              </button>
-              <button type="button" className="button" onClick={() => setConfirmClear(false)}>
-                Cancel
-              </button>
-            </div>
-          </div>
-        ) : (
+        <div className="sidebar__danger">
+          <p className="sidebar__danger-title">Danger zone</p>
           <button
             type="button"
             className="button button--danger sidebar__clear"
-            onClick={() => setConfirmClear(true)}
+            onClick={onDeleteData}
           >
-            Clear all data
+            Delete all app data
           </button>
-        )}
+          <p className="sidebar__danger-hint">
+            Removes sources, articles and settings. Cannot be undone.
+          </p>
+        </div>
 
+        <button type="button" className="sidebar__about" onClick={onAbout}>
+          <img src="/lenzfeede.png" alt="" width={16} height={16} />
+          <span>About LenzFeede</span>
+        </button>
         <p className="sidebar__hint">j/k move · o open · m read · s star</p>
       </footer>
     </aside>
