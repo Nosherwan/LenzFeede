@@ -44,7 +44,11 @@ impl Db {
     pub fn clear(&self) -> AppResult<()> {
         self.with(|conn| {
             conn.execute_batch(
-                "PRAGMA secure_delete = ON;                  DELETE FROM sources;                  DELETE FROM sqlite_sequence;                  VACUUM;",
+                "PRAGMA secure_delete = ON;
+                 DELETE FROM articles;
+                 DELETE FROM sources;
+                 DELETE FROM sqlite_sequence;
+                 VACUUM;",
             )?;
             Ok(())
         })

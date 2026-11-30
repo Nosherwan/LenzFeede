@@ -26,7 +26,7 @@ A personal, local-only desktop news reader built with **Tauri v2**. The user ent
    - **Preview before saving**: after the address is entered, show a preview panel with a loading state, then either the result or an error. Success shows site title, discovered feed URL, and the 3 latest article titles (with images if available, including an `og:image` fallback), plus an "Add" button. Failure shows the reason (invalid URL, unreachable, timeout, HTTP status, no feed found) and a "Retry" button. Nothing is saved until the user confirms with "Add". Implement as a backend command `preview_source(url)` that does not touch the database.
 2. **Manage sources**: sidebar lists sources with unread count and a favicon; drag rows to reorder them and drag the sidebar edge to resize it (both persisted); allow remove, rename, and mark all of a source's articles read. Selecting "All" shows a merged feed sorted by date (newest first).
 3. **Fetch**: all fetching happens in Rust (avoids CORS). Refresh on launch and via a manual refresh button (top-level Sources action and Settings). Settings also offers an auto-refresh interval (Off / 15 / 30 / 60 minutes). Use a 15 s timeout, a custom User-Agent, and fetch sources concurrently. One failing source must not block others; show a plain-language per-source error in a dismissible banner with retry, and state that saved articles are unaffected.
-4. **Storage**: SQLite file in the Tauri app data dir. Tables: `sources`, `articles` (unique on source + guid/link). Keep read/unread and starred flags. Articles persist between launches.
+4. **Storage**: SQLite file at `~/Library/Application Support/com.nosh.lenzfeede/lenzfeede.sqlite3` on macOS (bundle identifier `com.nosh.lenzfeede`). Tables: `sources`, `articles` (unique on source + guid/link). Keep read/unread and starred flags. Articles persist between launches. A one-time startup migration moves the old `com.nosh.newsaggregator` database and WebKit preferences into the new identifier.
 5. **Magazine layout** (main view):
    - first article as a large hero card, remaining articles in a responsive CSS grid with mixed card sizes
    - each card: image, title, source name, relative time, short summary (plain text, HTML stripped)
@@ -85,6 +85,7 @@ src-tauri/src/
   db/                  connection, migrations, repository functions
   feeds/               discover.rs, fetch.rs, parse.rs, popular.rs, preview.rs
   backup.rs            versioned JSON export/import; merge-safe transaction
+  migrate.rs           one-time identifier/database/WebKit-preferences migration
 src/
   lib/api.ts           the ONLY place that calls `invoke`; typed wrappers
   lib/shareTargets.ts  share targets as data: { id, label, urlTemplate }
@@ -105,7 +106,7 @@ Rules:
 
 Tests are required and must run offline with no real network access.
 
-- **Rust** (`cargo test`): unit tests for feed discovery (feed URL directly, `<link rel="alternate">`, common-path fallback, parallel origin probes after unreachable/HTTP failures, nothing found), RSS/Atom/JSON Feed parsing (using small fixture files in `src-tauri/tests/fixtures/`), image extraction fallbacks, HTML stripping, and `preview_source` success/failure cases. DB tests use in-memory SQLite and cover migrations, de-duplication on re-fetch, read/starred state, and JSON backup round-trips (including merge and invalid files). Use the fake `HttpClient` (or `wiremock`/`httpmock`) for HTTP.
+- **Rust** (`cargo test`): unit tests for feed discovery (feed URL directly, `<link rel="alternate">`, common-path fallback, parallel origin probes after unreachable/HTTP failures, nothing found), RSS/Atom/JSON Feed parsing (using small fixture files in `src-tauri/tests/fixtures/`), image extraction fallbacks, HTML stripping, and `preview_source` success/failure cases. DB tests use in-memory SQLite and cover migrations, de-duplication on re-fetch, read/starred state, JSON backup round-trips (including merge and invalid files), and the rename migration (directory move, database copy/rename, preference-copy). Use the fake `HttpClient` (or `wiremock`/`httpmock`) for HTTP.
 - **Frontend** (`npm test`, Vitest + React Testing Library): tests for the add-source preview flow (loading, success, error, nothing saved until "Add"), share URL generation, theme toggle persistence, and magazine grid rendering from sample data. Mock `lib/api.ts`.
 - No end-to-end or visual tests.
 - Add or update tests together with each feature; do not leave failing or skipped tests.
@@ -148,6 +149,7 @@ AI features, summaries, recommendations, cloud sync, user accounts, notification
 - [ ] Export writes a JSON backup; Import restores it into an empty library and safely merges duplicates into a populated one
 - [ ] About LenzFeede explains the main features and shortcuts
 - [ ] Data persists across restarts; app works offline with cached articles
+- [ ] Renaming to `com.nosh.lenzfeede`/`lenzfeede.sqlite3` migrates existing data and preferences exactly once
 - [ ] Code follows the specified structure; `invoke` is only called from `lib/api.ts`
 - [ ] `npm run test:all` passes offline (Rust and frontend suites)
 - [ ] `npm run tauri build` produces a macOS `.app`

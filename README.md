@@ -16,6 +16,18 @@ npm install
 npm run tauri dev
 ```
 
+## Data
+
+The local database lives at:
+
+```text
+~/Library/Application Support/com.nosh.lenzfeede/lenzfeede.sqlite3
+```
+
+On first launch after this rename, the old `com.nosh.newsaggregator` database
+and WebKit preferences are migrated once. A copied/installed older build keeps
+working; newer builds use the new identifier only.
+
 ## Backups
 
 Settings → **Backup** → **Export** writes a versioned JSON file containing every

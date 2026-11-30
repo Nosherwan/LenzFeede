@@ -1,6 +1,7 @@
 mod backup;
 mod commands;
 mod db;
+mod migrate;
 mod error;
 mod feeds;
 mod models;
@@ -16,9 +17,14 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
+            migrate::legacy_data_dir(&data_dir)?;
+            #[cfg(target_os = "macos")]
+            if let Ok(home) = app.path().home_dir() {
+                migrate::legacy_webkit_store(&home);
+            }
             std::fs::create_dir_all(&data_dir)?;
 
-            let db = db::Db::open(&data_dir.join("news-aggregator.sqlite3"))?;
+            let db = db::Db::open(&data_dir.join(migrate::DB_FILE))?;
             let http = feeds::http::ReqwestClient::new()?;
 
             app.manage(AppState { db, http });
