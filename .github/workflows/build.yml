@@ -1,0 +1,68 @@
+name: build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: macOS
+            os: macos-latest
+            bundles: app,dmg
+            artifact: LenzFeede-macos
+          - name: Linux x86_64
+            os: ubuntu-22.04
+            bundles: deb,appimage
+            artifact: LenzFeede-linux-x86_64
+          - name: Windows x64
+            os: windows-latest
+            bundles: nsis
+            artifact: LenzFeede-windows-x64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev libayatana-appindicator3-dev \
+            librsvg2-dev patchelf libgtk-3-dev libxdo-dev libfuse2
+
+      - name: Remove local macOS SDK pin
+        shell: bash
+        run: rm -f .cargo/config.toml
+
+      - run: npm ci
+
+      - name: Build bundles
+        shell: bash
+        run: npm run tauri build -- --bundles "${{ matrix.bundles }}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          if-no-files-found: error
+          path: |
+            src-tauri/target/release/bundle/**
+            src-tauri/target/*-*/release/bundle/**

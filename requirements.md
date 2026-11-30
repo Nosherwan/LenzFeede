@@ -8,7 +8,7 @@ A personal, local-only desktop news reader built with **Tauri v2**. The user ent
 
 ## Stack
 
-- Tauri v2 (Rust backend), no mobile targets
+- Tauri v2 (Rust backend), desktop only; macOS is the primary target, with Linux and Windows bundles built natively in CI
 - Frontend: Vite + React + TypeScript, plain CSS (no UI framework, no CSS-in-JS)
 - Rust crates: `reqwest` (with `rustls-tls`), `feed-rs`, `scraper`, `rusqlite` (bundled), `serde`, `tokio`, `quick-xml` (Bing News image data)
 - Tauri plugins: `tauri-plugin-opener`
@@ -155,3 +155,4 @@ AI features, summaries, recommendations, cloud sync, user accounts, notification
 - [ ] Code follows the specified structure; `invoke` is only called from `lib/api.ts`
 - [ ] `npm run test:all` passes offline (Rust and frontend suites)
 - [ ] `npm run tauri build` produces a macOS `.app`
+- [ ] CI produces macOS, Linux and Windows installers from native runners

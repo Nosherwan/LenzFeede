@@ -1,11 +1,16 @@
 use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::Path;
+#[cfg(target_os = "macos")]
+use std::path::PathBuf;
+#[cfg(target_os = "macos")]
 use std::time::Duration;
 
+#[cfg(target_os = "macos")]
 use rusqlite::{params, Connection, OpenFlags};
 
 use crate::error::{AppError, AppResult};
 
+#[cfg(target_os = "macos")]
 pub const IDENTIFIER: &str = "com.nosh.lenzfeede";
 pub const DB_FILE: &str = "lenzfeede.sqlite3";
 
@@ -73,6 +78,7 @@ pub fn legacy_webkit_store(home: &Path) {
     }
 }
 
+#[cfg(target_os = "macos")]
 fn find_local_storage(root: &Path) -> Option<PathBuf> {
     let mut pending = vec![root.to_path_buf()];
     while let Some(dir) = pending.pop() {
@@ -91,6 +97,7 @@ fn find_local_storage(root: &Path) -> Option<PathBuf> {
     None
 }
 
+#[cfg(target_os = "macos")]
 fn copy_preferences(old_path: &Path, new_path: &Path) -> AppResult<()> {
     let old = Connection::open_with_flags(old_path, OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(AppError::db)?;
@@ -210,6 +217,7 @@ mod tests {
         let _ = fs::remove_dir_all(root);
     }
 
+    #[cfg(target_os = "macos")]
     #[test]
     fn copies_webview_preferences_into_the_new_store() {
         let root = temp_root("prefs");

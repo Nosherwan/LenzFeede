@@ -16,6 +16,34 @@ npm install
 npm run tauri dev
 ```
 
+## Other platforms
+
+Native builds are produced by `.github/workflows/build.yml` on macOS, Ubuntu
+22.04 and Windows runners. To build Linux locally with Docker (arm64 on Apple
+Silicon):
+
+```sh
+docker build -f Dockerfile.linux -t lenzfeede-linux .
+docker create --name lenzfeede-build lenzfeede-linux
+docker cp lenzfeede-build:/app/src-tauri/target/release/bundle ./artifacts/linux
+docker rm lenzfeede-build
+```
+
+Windows cross-compilation from macOS needs NSIS, LLVM, the MSVC Rust target and
+`cargo-xwin`:
+
+```sh
+brew install nsis llvm
+rustup target add x86_64-pc-windows-msvc
+cargo install --locked cargo-xwin
+SDKROOT= PATH="/opt/homebrew/opt/llvm/bin:$HOME/.cargo/bin:$PATH"   npm run tauri build -- --runner cargo-xwin   --target x86_64-pc-windows-msvc --bundles nsis
+```
+
+Cross-built Windows installers are unsigned and should be tested on Windows.
+Linux bundles build in the Ubuntu container; arm64 packages run on arm64 Linux.
+CI runs the build natively on each OS so x86_64 Linux and Windows artifacts do not
+depend on macOS cross tooling. Installers are unsigned in both cases.
+
 ## Data
 
 The local database lives at:
