@@ -110,6 +110,11 @@ pub fn clear_data(state: State<'_, AppState>) -> AppResult<()> {
 }
 
 #[tauri::command]
+pub fn quit_app(app: tauri::AppHandle) {
+    app.exit(0);
+}
+
+#[tauri::command]
 pub fn export_data(state: State<'_, AppState>, path: String) -> AppResult<ExportSummary> {
     backup::export_to_path(&state.db, std::path::Path::new(&path), now_ms())
 }

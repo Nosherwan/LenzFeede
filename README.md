@@ -68,7 +68,14 @@ LenzFeede** panel documents the reader, backup, and keyboard features.
 LenzFeede binaries are freeware under the [LenzFeede End User License
 Agreement](LICENSE.txt): personal install/use only, no resale or redistribution,
 provided as is with no warranty, support, or update guarantee. The same text is
-available in the app from the sidebar’s **License** link.
+available in the app from the sidebar’s **License** link. On first launch the
+app is blocked by an acceptance gate until the user checks the agreement box;
+the accepted version is stored locally.
+
+The source repository is public for transparency and issue tracking. That does
+not make the project open source: the EULA grants no rights to copy, modify, or
+redistribute the source or binaries. Forking is a GitHub platform feature, not a
+license grant.
 
 ## Test
 

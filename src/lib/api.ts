@@ -109,6 +109,10 @@ export function addSource(url: string): Promise<Source> {
   return invoke<Source>("add_source", { url });
 }
 
+export function quitApp(): Promise<void> {
+  return invoke<void>("quit_app");
+}
+
 export function exportData(path: string): Promise<ExportSummary> {
   return invoke<ExportSummary>("export_data", { path });
 }

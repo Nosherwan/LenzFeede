@@ -48,6 +48,7 @@ pub fn run() {
             commands::refresh,
             commands::og_image,
             commands::clear_data,
+            commands::quit_app,
             commands::export_data,
             commands::import_data,
         ])

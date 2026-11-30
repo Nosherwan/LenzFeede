@@ -25,3 +25,10 @@ dist-ssr
 
 # Local cross-platform build artifacts
 artifacts/
+
+# Local secrets and databases
+.env
+.env.*
+!.env.example
+*.sqlite3
+*.sqlite3-*

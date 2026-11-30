@@ -1079,6 +1079,84 @@ body.sidebar-resizing {
   object-fit: cover;
 }
 
+/* ---------- First-run license gate ---------- */
+
+.eula-gate {
+  z-index: 80;
+}
+
+.modal--eula {
+  width: min(700px, 100%);
+  max-height: min(92vh, 820px);
+  gap: 14px;
+  overflow: hidden;
+}
+
+.eula__header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.eula__header h2 {
+  font-family: var(--font-serif);
+  font-size: 1.3rem;
+  letter-spacing: -0.02em;
+}
+
+.eula__icon {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 11px;
+  box-shadow: var(--shadow-card);
+}
+
+.eula__summary {
+  color: var(--muted);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.eula__scroll {
+  flex: 1;
+  min-height: 100px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-elevated);
+  overflow-y: auto;
+}
+
+.eula__scroll .license__text {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.eula__accept {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.eula__accept input {
+  flex-shrink: 0;
+  margin-top: 2px;
+  accent-color: var(--accent);
+}
+
+.eula__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
 /* ---------- License ---------- */
 
 .modal--license {

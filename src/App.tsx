@@ -17,6 +17,7 @@ import {
   markAllRead,
   markRead,
   markSourceRead,
+  quitApp,
   refresh,
   removeSource,
   renameSource,
@@ -30,6 +31,7 @@ import {
   type SourceError,
 } from "./lib/api";
 import { openExternal } from "./lib/open";
+import { acceptEula, hasAcceptedEula } from "./lib/eula";
 import {
   clampSidebarWidth,
   DEFAULT_SIDEBAR_WIDTH,
@@ -53,6 +55,7 @@ import SourceSidebar from "./features/sources/SourceSidebar";
 import AboutPanel from "./features/about/AboutPanel";
 import DeleteDataPanel from "./features/about/DeleteDataPanel";
 import LicensePanel from "./features/about/LicensePanel";
+import EulaGate from "./features/about/EulaGate";
 
 function countLabel(count: number, singular: string): string {
   return `${count.toLocaleString()} ${count === 1 ? singular : `${singular}s`}`;
@@ -81,6 +84,7 @@ export default function App() {
   const [deleteDataOpen, setDeleteDataOpen] = useState(false);
   const [dataBusy, setDataBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [eulaAccepted, setEulaAccepted] = useState(() => hasAcceptedEula());
   const [reader, setReader] = useState<Article | null>(null);
   const [readerLoading, setReaderLoading] = useState(false);
   const [focusedId, setFocusedId] = useState<number | null>(null);
@@ -412,7 +416,7 @@ export default function App() {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) {
         return;
       }
-      if (addOpen || popularOpen || aboutOpen || licenseOpen || deleteDataOpen || reader !== null) {
+      if (!eulaAccepted || addOpen || popularOpen || aboutOpen || licenseOpen || deleteDataOpen || reader !== null) {
         return;
       }
       const target = event.target;
@@ -460,7 +464,7 @@ export default function App() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [addOpen, popularOpen, aboutOpen, licenseOpen, deleteDataOpen, articles, focusedId, markArticleRead, openArticle, reader, toggleStar]);
+  }, [addOpen, popularOpen, aboutOpen, licenseOpen, deleteDataOpen, eulaAccepted, articles, focusedId, markArticleRead, openArticle, reader, toggleStar]);
 
   useEffect(() => {
     if (focusedId === null) {
@@ -699,6 +703,16 @@ export default function App() {
         <DeleteDataPanel
           onCancel={() => setDeleteDataOpen(false)}
           onConfirm={handleDeleteAllData}
+        />
+      )}
+
+      {!eulaAccepted && (
+        <EulaGate
+          onAccept={() => {
+            acceptEula();
+            setEulaAccepted(true);
+          }}
+          onQuit={() => void quitApp()}
         />
       )}
 
