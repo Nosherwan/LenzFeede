@@ -24,7 +24,7 @@ jobs:
             artifact: LenzFeede-macos
           - name: Linux x86_64
             os: ubuntu-22.04
-            bundles: deb,appimage
+            bundles: deb
             artifact: LenzFeede-linux-x86_64
           - name: Windows x64
             os: windows-latest
@@ -66,3 +66,34 @@ jobs:
           path: |
             src-tauri/target/release/bundle/**
             src-tauri/target/*-*/release/bundle/**
+
+  release:
+    name: Publish release assets
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: bundle
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: LenzFeede ${{ github.ref_name }}
+          body: |
+            LenzFeede desktop release.
+
+            - macOS arm64 DMG (unsigned)
+            - Windows x64 NSIS installer (unsigned; SmartScreen may warn)
+            - Linux x86_64 DEB
+
+            The app requires accepting the Freeware EULA on first launch.
+          files: |
+            release-assets/**/*.dmg
+            release-assets/**/*.exe
+            release-assets/**/*.deb

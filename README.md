@@ -42,7 +42,8 @@ SDKROOT= PATH="/opt/homebrew/opt/llvm/bin:$HOME/.cargo/bin:$PATH"   npm run taur
 Cross-built Windows installers are unsigned and should be tested on Windows.
 Linux bundles build in the Ubuntu container; arm64 packages run on arm64 Linux.
 CI runs the build natively on each OS so x86_64 Linux and Windows artifacts do not
-depend on macOS cross tooling. Installers are unsigned in both cases.
+depend on macOS cross tooling. Pushing a `v*` tag publishes the macOS DMG,
+Windows installer and Linux DEB to the GitHub release. Installers are unsigned.
 
 ## Data
 
