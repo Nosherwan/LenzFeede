@@ -17,7 +17,15 @@ The builds are not notarized or signed with a paid developer certificate. The ma
 
 ### macOS first launch
 
-Open the DMG, drag LenzFeede to Applications, and launch it. If macOS blocks the first launch, open **System Settings → Privacy & Security**, click **Open Anyway**, then confirm. You only need to do this once.
+Open the DMG, drag LenzFeede to Applications, and launch it. If macOS blocks the first launch, open **System Settings → Privacy & Security**, click **Open Anyway**, then confirm.
+
+If macOS keeps asking, remove the download quarantine flag from the installed copy:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/LenzFeede.app
+```
+
+These builds are ad-hoc signed but not notarized. Removing the quarantine flag only affects this app; it does not disable Gatekeeper system-wide.
 
 ## Prerequisites
 
