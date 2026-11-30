@@ -3,6 +3,18 @@
 A personal, local-only desktop news reader. Enter a website address or browse the live
 popular-feed ranking, the app finds each feed, and articles show up in a magazine-style layout. Built with Tauri v2, React, and TypeScript.
 
+## Download
+
+Latest release: <https://github.com/Nosherwan/LenzFeede/releases/latest>
+
+| Platform | Download |
+| --- | --- |
+| macOS arm64 | [LenzFeede_0.1.0_aarch64.dmg](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.0/LenzFeede_0.1.0_aarch64.dmg) |
+| Windows x64 | [LenzFeede_0.1.0_x64-setup.exe](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.0/LenzFeede_0.1.0_x64-setup.exe) |
+| Linux x86_64 | [LenzFeede_0.1.0_amd64.deb](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.0/LenzFeede_0.1.0_amd64.deb) |
+
+The builds are unsigned, so macOS Gatekeeper and Windows SmartScreen may warn.
+
 ## Prerequisites
 
 - Rust (stable) and Node.js 20+
