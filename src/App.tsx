@@ -95,6 +95,8 @@ export default function App() {
   const resizeOrigin = useRef({ x: 0, width: 0 });
   const sidebarWidthRef = useRef(sidebarWidth);
   const bootstrapped = useRef(false);
+  const mainRef = useRef<HTMLElement | null>(null);
+  const resetScrollOnNextList = useRef(false);
 
   const loadSources = useCallback(async () => {
     try {
@@ -147,24 +149,42 @@ export default function App() {
       await loadSources();
       await runRefresh();
       await loadSources();
+      resetScrollOnNextList.current = true;
       await loadArticles();
     })();
   }, [loadSources, loadArticles, runRefresh]);
 
-  const handleRefresh = useCallback(async () => {
-    if (refreshing) {
+  const handleRefresh = useCallback(
+    async ({ scrollToTop = true }: { scrollToTop?: boolean } = {}) => {
+      if (refreshing) {
+        return;
+      }
+      if (scrollToTop) {
+        resetScrollOnNextList.current = true;
+      }
+      await runRefresh();
+      await loadSources();
+      await loadArticles();
+    },
+    [refreshing, runRefresh, loadSources, loadArticles],
+  );
+
+  useEffect(() => {
+    if (!resetScrollOnNextList.current) {
       return;
     }
-    await runRefresh();
-    await loadSources();
-    await loadArticles();
-  }, [refreshing, runRefresh, loadSources, loadArticles]);
+    resetScrollOnNextList.current = false;
+    mainRef.current?.scrollTo({ top: 0, behavior: "auto" });
+  }, [articles]);
 
   useEffect(() => {
     if (refreshMinutes === 0) {
       return;
     }
-    const timer = window.setInterval(() => void handleRefresh(), refreshMinutes * 60_000);
+    const timer = window.setInterval(
+      () => void handleRefresh({ scrollToTop: false }),
+      refreshMinutes * 60_000,
+    );
     return () => window.clearInterval(timer);
   }, [refreshMinutes, handleRefresh]);
 
@@ -590,7 +610,7 @@ export default function App() {
         onDoubleClick={resetSidebarWidth}
       />
 
-      <main className="main">
+      <main className="main" ref={mainRef}>
         <header className="topbar">
           <div>
             <p className="eyebrow">{FILTER_LABELS[filter]}</p>

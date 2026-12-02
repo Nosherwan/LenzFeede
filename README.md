@@ -9,9 +9,9 @@ Latest release: <https://github.com/Nosherwan/LenzFeede/releases/latest>
 
 | Platform | Download |
 | --- | --- |
-| macOS arm64 | [LenzFeede_0.1.2_aarch64.dmg](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.2/LenzFeede_0.1.2_aarch64.dmg) |
-| Windows x64 | [LenzFeede_0.1.2_x64-setup.exe](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.2/LenzFeede_0.1.2_x64-setup.exe) |
-| Linux x86_64 | [LenzFeede_0.1.2_amd64.deb](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.2/LenzFeede_0.1.2_amd64.deb) |
+| macOS arm64 | [LenzFeede_0.1.3_aarch64.dmg](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.3/LenzFeede_0.1.3_aarch64.dmg) |
+| Windows x64 | [LenzFeede_0.1.3_x64-setup.exe](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.3/LenzFeede_0.1.3_x64-setup.exe) |
+| Linux x86_64 | [LenzFeede_0.1.3_amd64.deb](https://github.com/Nosherwan/LenzFeede/releases/download/v0.1.3/LenzFeede_0.1.3_amd64.deb) |
 
 The builds are not notarized or signed with a paid developer certificate. The macOS app is ad-hoc signed so its bundle verifies correctly, but Gatekeeper may still require approval on first launch. Windows SmartScreen may warn.
 
@@ -127,6 +127,6 @@ SDKROOT=/path/to/MacOSX.sdk npm run tauri build
 Outputs:
 
 - `src-tauri/target/release/bundle/macos/LenzFeede.app`
-- `src-tauri/target/release/bundle/dmg/LenzFeede_0.1.2_aarch64.dmg`
+- `src-tauri/target/release/bundle/dmg/LenzFeede_0.1.3_aarch64.dmg`
 
 Frontend-only build: `npm run build`.
