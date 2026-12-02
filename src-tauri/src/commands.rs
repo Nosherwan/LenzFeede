@@ -5,7 +5,7 @@ use tauri::State;
 use crate::db::{articles, sources, Db};
 use crate::error::AppResult;
 use crate::feeds::http::{HttpClient, ReqwestClient};
-use crate::feeds::{discover, fetch, parse, preview};
+use crate::feeds::{discover, fetch, google_news, parse, preview};
 use crate::backup::{self, ExportSummary, ImportSummary};
 use crate::models::{Article, ArticleQuery, PopularFeed, Preview, RefreshReport, Source};
 
@@ -124,14 +124,25 @@ pub fn import_data(state: State<'_, AppState>, path: String) -> AppResult<Import
     backup::import_from_path(&state.db, std::path::Path::new(&path), now_ms())
 }
 
-/// Lazy fallback for cards whose feed carries no image.
+/// Lazy fallback for cards whose feed carries no image. Google News links are
+/// resolved to the publisher first; fetching the Google News shell itself only
+/// yields Google branding.
 #[tauri::command]
 pub async fn og_image(
     state: State<'_, AppState>,
     id: i64,
     url: String,
 ) -> AppResult<Option<String>> {
-    let response = state.http.get(&url).await?;
+    let target = if google_news::is_google_news_url(&url) {
+        match google_news::resolve(&state.http, &url).await {
+            Some(target) => target,
+            None => return Ok(None),
+        }
+    } else {
+        url
+    };
+
+    let response = state.http.get_page(&target).await?;
     if !(200..=299).contains(&response.status) {
         return Ok(None);
     }
